@@ -38,9 +38,11 @@ body.hide-gv-floats .gv-float { display: none !important; }
        font, Devanagari glyphs fall back to the Marathi font automatically */
     font-family: var(--app-font, 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif);
   }
-  /* Mobile safety: never allow stray horizontal scroll / content overflow */
+  /* Mobile safety: never allow stray horizontal scroll / content overflow.
+     Use `clip` (not `hidden`) so it does NOT create a scroll container — otherwise
+     position: sticky (e.g. the per-GP sub-nav) breaks and won't pin on scroll. */
   html, body {
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100%;
   }
   /* break very long words/links (e.g. emails, URLs) instead of overflowing */
