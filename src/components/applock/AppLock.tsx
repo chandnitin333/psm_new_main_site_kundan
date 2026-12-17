@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Lock, Delete, Fingerprint } from 'lucide-react';
-import { appLockService, type LockSettings } from '../../services';
+import { appLockService, authService, type LockSettings } from '../../services';
 import { biometricUnlock, getStoredCredentialId } from '../../utils/biometric';
 
 const LOCAL_HASH_KEY = 'psm_applock_h';
@@ -14,6 +14,19 @@ const sha256 = async (s: string): Promise<string> => {
 };
 
 const isAuthed = () => localStorage.getItem('isAuthenticated') === 'true';
+
+const isSessionExpired = (err: unknown) => {
+  const status = (err as { status?: number } | null)?.status;
+  return status === 401 || status === 403;
+};
+
+// The PIN can't be verified once the login token is invalid, so the user would be
+// stuck behind the lock forever. Sign out and send them to login instead.
+const forceRelogin = () => {
+  authService.clearAuthData(); // also clears the persisted lock flag
+  localStorage.removeItem(LOCAL_HASH_KEY);
+  window.location.href = '/login';
+};
 
 const AppLock = () => {
   const [settings, setSettings] = useState<LockSettings | null>(null);
@@ -36,7 +49,9 @@ const AppLock = () => {
         // user stuck behind a lock they can no longer disable.
         if (!res.data.is_enabled) { localStorage.removeItem(LOCK_STATE_KEY); setLocked(false); }
       }
-    } catch { /* ignore */ }
+    } catch (err) {
+      if (isSessionExpired(err) && localStorage.getItem(LOCK_STATE_KEY) === '1') forceRelogin();
+    }
   }, []);
 
   // fetch settings once authenticated; re-fetch when profile changes them
@@ -99,7 +114,8 @@ const AppLock = () => {
       } else {
         setError('चुकीचा PIN / Wrong PIN'); setPin('');
       }
-    } catch {
+    } catch (err) {
+      if (isSessionExpired(err)) { forceRelogin(); return; }
       // offline fallback — compare against last cached hash
       try {
         const h = await sha256(value);
@@ -208,6 +224,11 @@ const AppLock = () => {
           <Delete className="h-6 w-6" />
         </button>
       </div>
+
+      <button type="button" onClick={forceRelogin}
+        className="mt-8 text-sm text-gray-400 underline hover:text-white">
+        PIN विसरलात? पुन्हा लॉगिन करा / Forgot PIN? Log in again
+      </button>
     </div>
   );
 };

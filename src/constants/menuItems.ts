@@ -15,6 +15,12 @@ export const PUBLIC_MENU_ITEMS: MenuItem[] = [
     subMenus: []
   },
   {
+    id: 'villages',
+    label: 'गावे',
+    path: '/villages',
+    subMenus: []
+  },
+  {
     id: 'contact',
     label: 'संपर्क',
     path: '/contact',
