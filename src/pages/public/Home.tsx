@@ -256,7 +256,7 @@ const Home = () => {
               <div className="absolute -top-4 -left-4 w-24 h-24 bg-primary-600/10 rounded-2xl hidden sm:block" />
               <div className="absolute -bottom-4 -right-4 w-28 h-28 bg-primary-600/10 rounded-2xl hidden sm:block" />
               <div className="relative overflow-hidden rounded-2xl shadow-2xl ring-1 ring-black/5">
-                <img
+                <img loading="lazy" decoding="async"
                   src={aboutImage}
                   alt="About Us"
                   className="w-full object-cover transition-transform duration-500 hover:scale-105"
@@ -422,7 +422,7 @@ const Home = () => {
                   onClick={() => openImagePreview(index)}
                   className="relative aspect-video rounded-lg overflow-hidden cursor-pointer group"
                 >
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={image.src}
                     alt={image.alt}
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"

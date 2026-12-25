@@ -241,7 +241,7 @@ const Profile = () => {
                 `}</style>
                 <div className="pointer-events-none absolute inset-0 overflow-hidden">
                   {FLOAT_LOGOS.map((l, i) => (
-                    <img
+                    <img loading="lazy" decoding="async"
                       key={i}
                       src="/psm_logo1.png"
                       alt=""
@@ -265,7 +265,7 @@ const Profile = () => {
                     className="flex h-20 w-20 items-center justify-center rounded-full bg-white/90 p-2 shadow-lg ring-2 ring-white/60 backdrop-blur-sm sm:h-24 sm:w-24"
                     style={{ animation: 'pf-float 5s ease-in-out infinite' }}
                   >
-                    <img src={brandLogo || '/psm_logo1.png'} alt="PSM" className="h-full w-full object-contain" onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/psm_logo1.png'; }} />
+                    <img loading="lazy" decoding="async" src={brandLogo || '/psm_logo1.png'} alt="PSM" className="h-full w-full object-contain" onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/psm_logo1.png'; }} />
                   </div>
                 </div>
 
@@ -273,7 +273,7 @@ const Profile = () => {
                 <div className="absolute -bottom-12 left-6 sm:left-8">
                   <div className="relative">
                     {hasImage ? (
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={profileImage}
                         alt={fullName}
                         className="h-28 w-28 rounded-full border-4 border-white bg-gray-100 object-cover shadow-lg dark:border-gray-800 dark:bg-gray-700"

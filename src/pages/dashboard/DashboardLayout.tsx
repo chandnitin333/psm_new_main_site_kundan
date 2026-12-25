@@ -1,5 +1,6 @@
-import { useState, useMemo, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { useState, useMemo, useEffect, Suspense } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import PageSkeleton from '../../components/common/PageSkeleton';
 import Header from '../../components/layout/Header';
 import Sidebar from '../../components/layout/Sidebar';
 import PageTracker from '../../components/PageTracker';
@@ -12,6 +13,7 @@ import { loadGpSettings } from '../../utils/gpSettings';
 import type { DashboardLayoutProps } from '../../interfaces/dashboard/DashboardLayout.types';
 
 const DashboardLayout = ({ onLogout }: DashboardLayoutProps) => {
+  const { pathname } = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Citizens get only their own "माझी मालमत्ता" menu; everyone else gets the
@@ -51,7 +53,12 @@ const DashboardLayout = ({ onLogout }: DashboardLayoutProps) => {
         {/* Main Content */}
         <main className={`transition-all duration-300 bg-white dark:bg-gray-900 print:!pr-0 ${isSidebarOpen ? 'lg:pr-64' : 'pr-0'}`}>
           <div className="container mx-auto px-4 bg-white dark:bg-gray-900 print:max-w-none print:px-0">
-            <Outlet />
+            {/* page code loads on demand (code splitting) → skeleton meanwhile; smooth fade-in per page */}
+            <Suspense fallback={<PageSkeleton />}>
+              <div key={pathname} className="psm-page-enter">
+                <Outlet />
+              </div>
+            </Suspense>
           </div>
         </main>
       </div>

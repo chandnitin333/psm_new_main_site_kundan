@@ -175,3 +175,12 @@ input[type="number"] {
 .react-datepicker-wrapper {
   width: 100%;
 }
+
+/* Smooth page transition: each route fades + slides in slightly (respects reduced motion). */
+@keyframes psmPageIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+.psm-page-enter { animation: psmPageIn .22s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .psm-page-enter { animation: none; } }
+@media print { .psm-page-enter { animation: none !important; transform: none !important; opacity: 1 !important; } }

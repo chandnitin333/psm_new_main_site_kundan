@@ -391,7 +391,7 @@ const CitizenMalmatta = () => {
                   {images[rec.id] && (
                     <div className="border-t border-gray-100 px-5 py-4 dark:border-gray-700">
                       <h4 className="mb-3 text-sm font-bold text-primary-700 dark:text-primary-300">मालमत्तेचा फोटो / Property Image</h4>
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={images[rec.id]}
                         alt="Property"
                         className="max-h-72 w-auto rounded-xl border border-gray-200 object-contain dark:border-gray-600"

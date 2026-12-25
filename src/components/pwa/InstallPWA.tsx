@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isInApp } from '../../utils/inApp';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Download, X, RefreshCw, Share, Plus, MoreVertical } from 'lucide-react';
 
@@ -40,7 +41,8 @@ const isReportPopup = () => {
   try {
     if (typeof window === 'undefined') return false;
     // popup/report tabs opened via window.open, OR the public scanned-QR report route
-    return !!window.opener || window.location.pathname.startsWith('/r/');
+    // …or the website is already running inside the Android app
+    return !!window.opener || window.location.pathname.startsWith('/r/') || isInApp();
   } catch {
     return false;
   }

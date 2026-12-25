@@ -654,7 +654,7 @@ const Dashboard = () => {
                           <div className="relative">
                             <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-white dark:border-gray-800 bg-gray-100 dark:bg-gray-700 shadow-md">
                               {m.profile_image ? (
-                                <img
+                                <img loading="lazy" decoding="async"
                                   src={`${backendBase}/${m.profile_image}`}
                                   alt={m.name}
                                   className="h-full w-full object-cover"

@@ -101,7 +101,7 @@ const CitizenPosts = () => {
               {posts.map((p) => (
                 <div key={p.id} className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
                   {p.image_path && (
-                    <img src={`${backendBase}/${p.image_path}`} alt={p.title || ''} className="max-h-80 w-full object-cover" />
+                    <img loading="lazy" decoding="async" src={`${backendBase}/${p.image_path}`} alt={p.title || ''} className="max-h-80 w-full object-cover" />
                   )}
                   <div className="p-5">
                     <div className="mb-2 flex flex-wrap items-center gap-2">

@@ -101,7 +101,7 @@ const ImagePreview = ({ images, currentIndex, onClose }: ImagePreviewProps) => {
 
       {/* Image Container */}
       <div className="absolute inset-0 flex items-center justify-center p-20">
-        <img
+        <img loading="lazy" decoding="async"
           src={images[index].src}
           alt={images[index].alt}
           className="max-w-full max-h-full object-contain transition-transform duration-200"
@@ -146,7 +146,7 @@ const ImagePreview = ({ images, currentIndex, onClose }: ImagePreviewProps) => {
                 idx === index ? 'border-primary-500 scale-110' : 'border-transparent opacity-50 hover:opacity-100'
               }`}
             >
-              <img
+              <img loading="lazy" decoding="async"
                 src={img.src}
                 alt={img.alt}
                 className="w-full h-full object-cover"

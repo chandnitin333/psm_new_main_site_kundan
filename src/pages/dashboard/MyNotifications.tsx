@@ -35,11 +35,15 @@ const MyNotifications = () => {
     try { await citizenNotificationService.markRead(n.id); } catch { /* ignore */ }
   };
 
+  // optimistic: mark everything read at once; roll back if the server refuses
   const readAll = async () => {
+    const before = rows;
+    setRows((prev) => prev.map((r) => ({ ...r, is_read: 1 })));
     try {
       const res = await citizenNotificationService.markAllRead();
-      if (res?.success) { setRows((prev) => prev.map((r) => ({ ...r, is_read: 1 }))); toast.success('सर्व वाचले'); }
-    } catch { toast.error('त्रुटी'); }
+      if (res?.success) toast.success('सर्व वाचले');
+      else { setRows(before); toast.error('त्रुटी'); }
+    } catch { setRows(before); toast.error('त्रुटी'); }
   };
 
   return (

@@ -127,7 +127,7 @@ const PropertyImages = ({ nodniId, canManage = false, title = 'मालमत�
       {lightbox && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-4" onClick={() => setLightbox(null)}>
           <button className="absolute right-4 top-4 rounded-full bg-white/20 p-2 text-white hover:bg-white/30"><X className="h-5 w-5" /></button>
-          <img src={lightbox} alt="फोटो" className="max-h-[90vh] max-w-[92vw] rounded-lg object-contain" onClick={(e) => e.stopPropagation()} />
+          <img loading="lazy" decoding="async" src={lightbox} alt="फोटो" className="max-h-[90vh] max-w-[92vw] rounded-lg object-contain" onClick={(e) => e.stopPropagation()} />
         </div>
       )}
     </div>

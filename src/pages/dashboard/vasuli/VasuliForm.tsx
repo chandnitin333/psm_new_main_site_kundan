@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { newIdempotencyKey } from '../../../utils/idempotency';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useToast } from '../../../hooks/useToast';
@@ -53,6 +54,10 @@ const VasuliForm = () => {
   const [payments, setPayments] = useState<any[]>([]);
   const [addingPayment, setAddingPayment] = useState(false);
   const localPayIdRef = useRef(-1);
+  // double-submit guard + idempotency key: a double click / retry never creates a second वसुली
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const saveKeyRef = useRef<string>('');
 
   // gram panchayat payment details (QR scanners + bank/UPI) — payment only via these
   const [gpPay, setGpPay] = useState<any>(null);
@@ -414,7 +419,7 @@ const VasuliForm = () => {
     setAddingPayment(true);
     showLoader('पेमेंट जोडत आहे... (Adding payment...)');
     try {
-      const res = await vasuliService.addPayment(currentVasuliId, payment);
+      const res = await vasuliService.addPayment(currentVasuliId, { ...payment, _idempotency_key: newIdempotencyKey() });
       if (res.success) {
         const pid = Number((res.data as any)?.id);
         if (pid) {
@@ -628,6 +633,7 @@ const VasuliForm = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return; // already saving
 
     // A vasuli record must be tied to a property (nodni). It is set during auto-fill.
     if (!formData.nodniId) {
@@ -706,12 +712,16 @@ const VasuliForm = () => {
     };
 
     showLoader('वसुली जतन करत आहे... (Saving vasuli...)');
+    submittingRef.current = true;
+    setSubmitting(true);
     try {
       // if the vasuli already exists (edit, or created earlier in this session) -> update
       const vid = (isEdit && existingRecord?.id) ? Number(existingRecord.id) : savedVasuliId;
+      // same key for every retry of THIS create → backend returns the first result, no duplicate
+      if (!vid && !saveKeyRef.current) saveKeyRef.current = newIdempotencyKey();
       const res = vid
         ? await vasuliService.update(vid, payload)
-        : await vasuliService.create(payload);
+        : await vasuliService.create({ ...payload, _idempotency_key: saveKeyRef.current });
 
       if (res.success) {
         const savedId = vid ?? Number((res.data as any)?.id);
@@ -722,6 +732,7 @@ const VasuliForm = () => {
             : `वसुली मध्ये नवीन रेकॉर्ड तयार (Create) केला — खातेदार: ${(formData as any).khatedharkacheNav || '-'}, अनु क्रमांक: ${formData.anuKramank || '-'}, वॉर्ड क्र.: ${formData.wardKramank || '-'}, वर्ष: ${formData.year || '-'}`,
           { page: '/vasuli/vasuli-form', mode: isEdit ? 'update' : 'create', anu_kramank: formData.anuKramank, ward: formData.wardKramank, year: formData.year }
         );
+        saveKeyRef.current = ''; // next new vasuli gets a fresh key
         if (isEdit) {
           toast.success('वसुली यशस्वीरित्या अद्यतनित केली (Vasuli updated successfully)');
           setTimeout(() => navigate('/vasuli'), 1500);
@@ -738,6 +749,8 @@ const VasuliForm = () => {
       toast.error(message);
     } finally {
       hideLoader();
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -1602,7 +1615,7 @@ const VasuliForm = () => {
                             {!useBank ? (
                               g.scanner ? (
                                 <>
-                                  <img
+                                  <img loading="lazy" decoding="async"
                                     src={gpImg(g.scanner)} alt={label}
                                     onClick={() => setScannerPreview(gpImg(g.scanner))}
                                     className="w-44 h-44 object-contain mx-auto border border-gray-300 dark:border-gray-600 rounded bg-white cursor-zoom-in hover:ring-2 hover:ring-primary-400 transition"
@@ -1640,7 +1653,7 @@ const VasuliForm = () => {
                         type="file" accept="image/*" onChange={handleProofImage('ghar')}
                         className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-primary-600 file:text-white hover:file:bg-primary-700"
                       />
-                      {formData.gharImagePreview && <img src={formData.gharImagePreview} alt="गृहकर proof" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />}
+                      {formData.gharImagePreview && <img loading="lazy" decoding="async" src={formData.gharImagePreview} alt="गृहकर proof" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">पाणी कर स्क्रीनशॉट / पावती</label>
@@ -1648,7 +1661,7 @@ const VasuliForm = () => {
                         type="file" accept="image/*" onChange={handleProofImage('pani')}
                         className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-primary-600 file:text-white hover:file:bg-primary-700"
                       />
-                      {formData.paniImagePreview && <img src={formData.paniImagePreview} alt="पाणी कर proof" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />}
+                      {formData.paniImagePreview && <img loading="lazy" decoding="async" src={formData.paniImagePreview} alt="पाणी कर proof" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />}
                     </div>
                   </div>
                 </div>
@@ -1719,7 +1732,7 @@ const VasuliForm = () => {
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-primary-600 file:text-white hover:file:bg-primary-700"
                     />
                     {formData.paymentImagePreview && (
-                      <img src={formData.paymentImagePreview} alt="Cheque" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />
+                      <img loading="lazy" decoding="async" src={formData.paymentImagePreview} alt="Cheque" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />
                     )}
                   </div>
                 </div>
@@ -1790,7 +1803,7 @@ const VasuliForm = () => {
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-primary-600 file:text-white hover:file:bg-primary-700"
                     />
                     {formData.paymentImagePreview && (
-                      <img src={formData.paymentImagePreview} alt="DD" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />
+                      <img loading="lazy" decoding="async" src={formData.paymentImagePreview} alt="DD" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />
                     )}
                   </div>
                 </div>
@@ -1857,7 +1870,7 @@ const VasuliForm = () => {
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-primary-600 file:text-white hover:file:bg-primary-700"
                     />
                     {formData.paymentImagePreview && (
-                      <img src={formData.paymentImagePreview} alt="Payment" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />
+                      <img loading="lazy" decoding="async" src={formData.paymentImagePreview} alt="Payment" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />
                     )}
                   </div>
                 </div>
@@ -1957,9 +1970,10 @@ const VasuliForm = () => {
             <div className="flex justify-center gap-4">
               <button
                 type="submit"
-                className="px-8 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors font-medium"
+                disabled={submitting}
+                className="px-8 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors font-medium disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {(isEdit || currentVasuliId) ? 'बदल करा (Update)' : 'जतन करा (Save)'}
+                {submitting ? 'जतन होत आहे... (Saving...)' : (isEdit || currentVasuliId) ? 'बदल करा (Update)' : 'जतन करा (Save)'}
               </button>
               <button
                 type="button"
@@ -1988,7 +2002,7 @@ const VasuliForm = () => {
             >
               ✕
             </button>
-            <img src={scannerPreview} alt="QR scanner" className="w-[80vw] max-w-sm h-auto object-contain" />
+            <img loading="lazy" decoding="async" src={scannerPreview} alt="QR scanner" className="w-[80vw] max-w-sm h-auto object-contain" />
             <p className="text-center text-sm text-gray-600 mt-2">QR स्कॅन करा</p>
           </div>
         </div>

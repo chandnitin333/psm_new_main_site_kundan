@@ -83,7 +83,7 @@ const InstallApp = () => {
     <div className="min-h-screen bg-gradient-to-b from-primary-50 to-white px-5 py-8 dark:from-gray-900 dark:to-gray-950">
       <div className="mx-auto flex w-full max-w-md flex-col items-center">
         {/* App icon */}
-        <img
+        <img loading="lazy" decoding="async"
           src="/pwa-192x192.png"
           alt="App"
           className="h-24 w-24 rounded-3xl shadow-lg ring-1 ring-black/5"

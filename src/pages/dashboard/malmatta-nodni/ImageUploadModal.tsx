@@ -144,7 +144,7 @@ const ImageUploadModal = ({ isOpen, onClose, onSave, khatedharkacheNav, existing
               सध्याची इमेज (Current Image)
             </label>
             <div className="border-2 border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
-              <img
+              <img loading="lazy" decoding="async"
                 src={existingImageUrl}
                 alt="Current"
                 className="w-full h-auto object-contain"
@@ -217,7 +217,7 @@ const ImageUploadModal = ({ isOpen, onClose, onSave, khatedharkacheNav, existing
               </button>
             </div>
             <div className="border-2 border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
-              <img
+              <img loading="lazy" decoding="async"
                 src={formData.imagePreview}
                 alt="Preview"
                 className="w-full h-auto object-contain"

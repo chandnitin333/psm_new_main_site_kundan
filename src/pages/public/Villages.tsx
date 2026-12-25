@@ -73,7 +73,7 @@ const Villages = () => {
               >
                 <div className="h-40 bg-gray-200 dark:bg-gray-700 overflow-hidden">
                   {v.panchayat_image ? (
-                    <img src={imgUrl(v.panchayat_image)} alt={v.gram_panchayat_name}
+                    <img loading="lazy" decoding="async" src={imgUrl(v.panchayat_image)} alt={v.gram_panchayat_name}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-primary-600/40">
