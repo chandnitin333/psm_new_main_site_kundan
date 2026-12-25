@@ -104,7 +104,7 @@ const Partners = () => {
                 >
                   <div className="relative w-full h-44 bg-gray-100 dark:bg-gray-700 overflow-hidden">
                     {p.image ? (
-                      <img src={p.image} alt={p.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                      <img loading="lazy" decoding="async" src={p.image} alt={p.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-gray-400">
                         <Building2 className="w-12 h-12" />

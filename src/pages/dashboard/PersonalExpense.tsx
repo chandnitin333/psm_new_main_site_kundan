@@ -287,7 +287,7 @@ const PersonalExpense = () => {
               even after removing an image (fixes re-upload not opening the picker) */}
           {nImg ? (
             <div className="relative shrink-0">
-              <img src={nImg} alt="पुरावा" title="क्लिक करून पहा (View)" className="h-10 w-10 cursor-zoom-in rounded-lg border border-gray-300 object-cover ring-1 ring-transparent transition hover:ring-primary-500 dark:border-gray-600" onClick={() => setViewImg(nImg)} />
+              <img loading="lazy" decoding="async" src={nImg} alt="पुरावा" title="क्लिक करून पहा (View)" className="h-10 w-10 cursor-zoom-in rounded-lg border border-gray-300 object-cover ring-1 ring-transparent transition hover:ring-primary-500 dark:border-gray-600" onClick={() => setViewImg(nImg)} />
               <button type="button" onClick={() => setNImg(null)} title="काढा" className="absolute -right-1.5 -top-1.5 rounded-full bg-red-500 p-0.5 text-white shadow"><X className="h-3 w-3" /></button>
             </div>
           ) : (
@@ -332,7 +332,7 @@ const PersonalExpense = () => {
                           <div className="flex items-center justify-end gap-2">
                             {eImg ? (
                               <span className="relative">
-                                <img src={eImg} alt="पुरावा" onClick={() => setViewImg(eImg)} className="h-7 w-7 cursor-pointer rounded border border-gray-200 object-cover dark:border-gray-600" />
+                                <img loading="lazy" decoding="async" src={eImg} alt="पुरावा" onClick={() => setViewImg(eImg)} className="h-7 w-7 cursor-pointer rounded border border-gray-200 object-cover dark:border-gray-600" />
                                 <button type="button" onClick={() => setEImg(null)} className="absolute -right-1.5 -top-1.5 rounded-full bg-red-500 p-0.5 text-white"><X className="h-2.5 w-2.5" /></button>
                               </span>
                             ) : (
@@ -352,7 +352,7 @@ const PersonalExpense = () => {
                         <td className="px-3 py-2">
                           <span className="flex items-center gap-2">
                             {e.name}
-                            {e.img && <img src={e.img} alt="पुरावा" onClick={() => setViewImg(e.img || null)} className="h-7 w-7 shrink-0 cursor-pointer rounded border border-gray-200 object-cover dark:border-gray-600" title="पुरावा पहा" />}
+                            {e.img && <img loading="lazy" decoding="async" src={e.img} alt="पुरावा" onClick={() => setViewImg(e.img || null)} className="h-7 w-7 shrink-0 cursor-pointer rounded border border-gray-200 object-cover dark:border-gray-600" title="पुरावा पहा" />}
                           </span>
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums text-red-600 dark:text-red-400">− {inr(e.amount)}</td>
@@ -432,7 +432,7 @@ const PersonalExpense = () => {
       {/* proof image lightbox */}
       {viewImg && (
         <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 p-4" onClick={() => setViewImg(null)}>
-          <img src={viewImg} alt="पुरावा" className="max-h-[90vh] max-w-full rounded-lg object-contain" />
+          <img loading="lazy" decoding="async" src={viewImg} alt="पुरावा" className="max-h-[90vh] max-w-full rounded-lg object-contain" />
           <button onClick={() => setViewImg(null)} className="absolute right-4 top-4 rounded-full bg-white/20 p-2 text-white hover:bg-white/30"><X className="h-5 w-5" /></button>
         </div>
       )}

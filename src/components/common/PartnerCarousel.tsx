@@ -57,7 +57,7 @@ const PartnerCarousel = ({ partners }: PartnerCarouselProps) => {
             key={`${partner.id}-${index}`}
             className="relative flex-shrink-0 bg-white dark:bg-gray-700 rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden w-64 h-44"
           >
-            <img
+            <img loading="lazy" decoding="async"
               src={partner.logo}
               alt={partner.name}
               className="w-full h-full object-cover"

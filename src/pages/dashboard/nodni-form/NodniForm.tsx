@@ -2496,7 +2496,7 @@ const NodniForm = () => {
                     </button>
                   </div>
                   <div className="border-2 border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
-                    <img src={nodniImagePreview} alt="Preview" className="w-full h-auto object-contain" />
+                    <img loading="lazy" decoding="async" src={nodniImagePreview} alt="Preview" className="w-full h-auto object-contain" />
                   </div>
                 </div>
               )}
@@ -2506,7 +2506,7 @@ const NodniForm = () => {
                 <div className="max-w-xs">
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">सध्याची इमेज (Current Image)</label>
                   <div className="border-2 border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
-                    <img src={existingNodniImageUrl} alt="Current" className="w-full h-auto object-contain" />
+                    <img loading="lazy" decoding="async" src={existingNodniImageUrl} alt="Current" className="w-full h-auto object-contain" />
                   </div>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">नवीन इमेज निवडल्यास ही बदलली जाईल.</p>
                 </div>

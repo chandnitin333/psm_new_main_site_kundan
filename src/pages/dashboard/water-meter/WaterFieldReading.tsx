@@ -200,7 +200,7 @@ const WaterFieldReading = () => {
                     {/* meter photo (compressed) */}
                     {photos[m.meter_id] ? (
                       <div className="relative">
-                        <img src={photos[m.meter_id]} alt="मीटर फोटो" className="h-9 w-9 rounded-lg border border-gray-200 object-cover dark:border-gray-600" />
+                        <img loading="lazy" decoding="async" src={photos[m.meter_id]} alt="मीटर फोटो" className="h-9 w-9 rounded-lg border border-gray-200 object-cover dark:border-gray-600" />
                         <button type="button" onClick={() => clearPhoto(m.meter_id)} className="absolute -right-1.5 -top-1.5 rounded-full bg-red-500 p-0.5 text-white" title="फोटो काढा"><X className="h-3 w-3" /></button>
                       </div>
                     ) : (

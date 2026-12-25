@@ -257,7 +257,7 @@ const CitizenProfile = () => {
                   <div className="relative">
                     <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-white/40 bg-white/20 text-3xl font-bold">
                       {hasImage ? (
-                        <img src={profileImage} alt={fullName} className="h-full w-full object-cover" onError={() => setImgError(true)} />
+                        <img loading="lazy" decoding="async" src={profileImage} alt={fullName} className="h-full w-full object-cover" onError={() => setImgError(true)} />
                       ) : (
                         <span>{initials}</span>
                       )}

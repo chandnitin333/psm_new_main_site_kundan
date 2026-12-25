@@ -233,7 +233,7 @@ const Posts = () => {
                   {uploading ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" /> : <Upload className="h-4 w-4" />} इमेज निवडा
                   <input type="file" accept="image/*" className="hidden" onChange={handleImage} disabled={uploading} />
                 </label>
-                {form.image_path && <img src={`${backendBase}/${form.image_path}`} alt="" className="h-12 w-16 rounded object-cover" />}
+                {form.image_path && <img loading="lazy" decoding="async" src={`${backendBase}/${form.image_path}`} alt="" className="h-12 w-16 rounded object-cover" />}
                 {form.image_path && <button type="button" onClick={() => setF('image_path', '')} className="text-xs text-red-500">काढा</button>}
               </div>
             </div>

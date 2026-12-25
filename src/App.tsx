@@ -1,4 +1,5 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, Suspense } from 'react';
+import PageSkeleton from './components/common/PageSkeleton';
 import { RouterProvider } from 'react-router-dom';
 import { ThemeProvider } from './hooks/useTheme';
 import { LoadingProvider } from './contexts/LoadingContext';
@@ -91,7 +92,10 @@ function App() {
       <ThemeProvider>
         <LoadingProvider>
           {maintenance.scheduled && <MaintenanceBanner seconds={maintenance.remaining} />}
-          <RouterProvider router={router} />
+          {/* top-level routes (print/report pages) load on demand too */}
+          <Suspense fallback={<PageSkeleton full />}>
+            <RouterProvider router={router} />
+          </Suspense>
           <InstallPWA />
           <AppLock />
           <ForcePasswordChange />
