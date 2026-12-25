@@ -23,7 +23,9 @@ const FerfarPdfManagement = () => {
   const { toast, ToastContainer } = useToast();
   const { showLoader, hideLoader } = useLoading();
 
-  const ferfarId: number | null = location.state?.ferfarId || null;
+  // from the list (navigation state) or a link: /malmatta-ferfar/pdf-management?ferfar_id=<id> (Android app)
+  const ferfarIdParam = Number(new URLSearchParams(location.search).get('ferfar_id')) || null;
+  const ferfarId: number | null = location.state?.ferfarId || ferfarIdParam;
 
   const [formData, setFormData] = useState({ fileName: '', pdfFile: null as File | null });
   const [records, setRecords] = useState<PdfRecord[]>([]);
