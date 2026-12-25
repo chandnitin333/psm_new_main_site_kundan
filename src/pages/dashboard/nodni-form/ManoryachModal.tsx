@@ -1,10 +1,25 @@
 import { useState, useEffect, useRef } from 'react';
 import Modal from '../../../components/common/Modal';
-import { Select2, MarathiInput, type Select2Option } from '../../../components/common';
+import { SimpleSelect, MarathiInput, type Select2Option } from '../../../components/common';
 import type { ManoryachData, ManoryachModalProps } from '../../../interfaces/dashboard/nodni-form/ManoryachModal.types';
 import { commonDdlService } from '../../../services';
 
 const ManoryachModal = ({ isOpen, onClose, onSave, initialData }: ManoryachModalProps) => {
+  // modal उघडल्यावर आणि प्रत्येक जतन केल्यावर cursor थेट पहिल्या field 'मालमत्तेचे प्रकार' वर
+  const prakarWrapRef = useRef<HTMLDivElement>(null);
+  // Tab flow: एकूण चौ.फूट → आकारणी दर → मजला → जतन करा
+  const aakraniRef = useRef<HTMLInputElement>(null);
+  const majlaRef = useRef<HTMLInputElement>(null);
+  const saveBtnRef = useRef<HTMLButtonElement>(null);
+  const tabTo = (target: React.RefObject<HTMLElement | null>) => (e: React.KeyboardEvent) => {
+    if (e.key === 'Tab' && !e.shiftKey && target.current) { e.preventDefault(); target.current.focus(); }
+  };
+  const focusFirstField = () => prakarWrapRef.current?.querySelector<HTMLSelectElement>('select')?.focus();
+  useEffect(() => {
+    if (!isOpen) return;
+    const t = setTimeout(focusFirstField, 100);
+    return () => clearTimeout(t);
+  }, [isOpen]);
   const [formData, setFormData] = useState<ManoryachData>({
     malmattechePrakar: '',
     malmattecheVarnan: '',
@@ -149,7 +164,8 @@ const ManoryachModal = ({ isOpen, onClose, onSave, initialData }: ManoryachModal
       aakraniDar: '',
       majla: '',
     });
-    // Don't close modal - keep it open for continuous entry
+    // Don't close modal - keep it open for continuous entry; next entry starts at the first field
+    setTimeout(focusFirstField, 0);
   };
 
   const handleCancel = () => {
@@ -178,6 +194,7 @@ const ManoryachModal = ({ isOpen, onClose, onSave, initialData }: ManoryachModal
       footer={
         <>
           <button
+            ref={saveBtnRef}
             type="button"
             onClick={handleSave}
             className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
@@ -197,8 +214,8 @@ const ManoryachModal = ({ isOpen, onClose, onSave, initialData }: ManoryachModal
       <div className="space-y-4">
         {/* Row 1 - 4 Fields */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div>
-            <Select2
+          <div ref={prakarWrapRef}>
+            <SimpleSelect
               options={malmattechePrakarOptions}
               value={formData.malmattechePrakar}
               onChange={handleMalmattechePrakarChange}
@@ -210,7 +227,7 @@ const ManoryachModal = ({ isOpen, onClose, onSave, initialData }: ManoryachModal
           </div>
 
           <div>
-            <Select2
+            <SimpleSelect
               options={malmattecheVarnanOptions}
               value={formData.malmattecheVarnan}
               onChange={handleMalmattecheVarnanChange}
@@ -235,7 +252,7 @@ const ManoryachModal = ({ isOpen, onClose, onSave, initialData }: ManoryachModal
           </div>
 
           <div>
-            <Select2
+            <SimpleSelect
               options={manorycheBhagOptions}
               value={formData.manorycheBhag}
               onChange={handleManorycheBhagChange}
@@ -286,6 +303,7 @@ const ManoryachModal = ({ isOpen, onClose, onSave, initialData }: ManoryachModal
               name="ekunShetrafalChorasFoot"
               value={formData.ekunShetrafalChorasFoot}
               onChange={handleInputChange}
+              onKeyDown={tabTo(aakraniRef)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               placeholder="Enter or Auto-calculated"
             />
@@ -349,9 +367,11 @@ const ManoryachModal = ({ isOpen, onClose, onSave, initialData }: ManoryachModal
             </label>
             <input
               type="number" min="0" step="any"
+              ref={aakraniRef}
               name="aakraniDar"
               value={formData.aakraniDar}
               onChange={handleInputChange}
+              onKeyDown={tabTo(majlaRef)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               placeholder="Enter Rate"
             />
@@ -363,9 +383,11 @@ const ManoryachModal = ({ isOpen, onClose, onSave, initialData }: ManoryachModal
             </label>
             <input
               type="number" min="0" step="any"
+              ref={majlaRef}
               name="majla"
               value={formData.majla}
               onChange={handleInputChange}
+              onKeyDown={tabTo(saveBtnRef)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               placeholder="Enter Floor"
             />

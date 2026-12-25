@@ -3,6 +3,7 @@ export { default as TimePicker } from './TimePicker';
 export { default as Table } from './Table';
 export { default as Modal } from './Modal';
 export { default as Select2 } from './Select2';
+export { default as SimpleSelect } from './SimpleSelect';
 export { default as MarathiInput } from './MarathiInput';
 export { default as Loader } from './Loader';
 export { default as ExportButtons } from './ExportButtons';

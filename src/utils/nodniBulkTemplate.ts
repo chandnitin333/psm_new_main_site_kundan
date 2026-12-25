@@ -44,7 +44,7 @@ const YESNO = ['होय', 'नाही'];
 export const NODNI_CHOICES: Record<string, string[]> = {
   milkat_prakar: ['अधिकृत', 'इमलाकर', 'घरकुल', 'घर कर लावायचे'],
   vanijya_prakar: ['औद्योगिक', 'मनोरा'],
-  pinyacha_panyachi_vyavastha: ['हातपंप', 'विहीर', 'सार्वजनिक नळ', 'घरी नळ', 'नाही'],
+  pinyacha_panyachi_vyavastha: ['हातपंप/बोर', 'विहीर', 'सार्वजनिक नळ', 'घरी नळ', 'नाही'],
   ghari_souychalaya: YESNO,
   imarat_kiva_mokdi_jaga: YESNO,
   imarat_jamin_keval_dharmik_shekshink: YESNO,
