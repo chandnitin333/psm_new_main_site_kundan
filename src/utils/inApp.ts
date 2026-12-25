@@ -10,3 +10,16 @@ export const isInApp = (): boolean => {
     return false;
   }
 };
+
+/** Adds class "psm-app" on <html> inside the app → mobile-app styling (index.css). */
+export const markInApp = (): void => {
+  try {
+    if (isInApp()) {
+      document.documentElement.classList.add('psm-app');
+      // app's "Share PDF" button (PDF libraries load only when it is used)
+      import('./sharePdf').then((m) => m.registerSharePdf()).catch(() => { /* ignore */ });
+    }
+  } catch {
+    /* ignore */
+  }
+};

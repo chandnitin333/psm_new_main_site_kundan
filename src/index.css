@@ -184,3 +184,170 @@ input[type="number"] {
 .psm-page-enter { animation: psmPageIn .22s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .psm-page-enter { animation: none; } }
 @media print { .psm-page-enter { animation: none !important; transform: none !important; opacity: 1 !important; } }
+
+/* ===== Android app (html.psm-app) — the app draws its own app bar + left menu;
+   the website shows only the page, edge to edge, with touch-friendly controls.
+   Normal browsers never get the class, so nothing changes there. ===== */
+@media screen {
+  html.psm-app { -webkit-tap-highlight-color: transparent; }
+  html.psm-app .psm-app-page > .psm-page-enter > * {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    padding-top: 12px !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+}
+@media screen and (max-width: 767px) {
+  html.psm-app .p-6 { padding: 14px !important; }
+  html.psm-app .p-8 { padding: 16px !important; }
+  html.psm-app .px-6 { padding-left: 14px !important; padding-right: 14px !important; }
+  html.psm-app .gap-6 { gap: 14px !important; }
+  html.psm-app .mb-8 { margin-bottom: 18px !important; }
+  /* form controls: 16px text (no zoom on focus), comfortable touch height */
+  html.psm-app input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']),
+  html.psm-app select,
+  html.psm-app textarea {
+    font-size: 16px !important;
+    min-height: 46px;
+    border-radius: 12px !important;
+  }
+  html.psm-app textarea { min-height: 80px; }
+  /* inputs inside tables (बांधकाम / इतर कर rows) stay compact */
+  html.psm-app td input:not([type='checkbox']):not([type='radio']),
+  html.psm-app td select { min-height: 38px; font-size: 14px !important; border-radius: 8px !important; }
+  html.psm-app input[type='checkbox'], html.psm-app input[type='radio'] { width: 20px; height: 20px; }
+  html.psm-app label { font-size: 14px; }
+  /* cards + headings like a mobile app */
+  html.psm-app .rounded-lg.border, html.psm-app .rounded-xl.border { border-radius: 16px !important; }
+  html.psm-app h1 { font-size: 1.3rem !important; line-height: 1.6rem !important; }
+  html.psm-app h2 { font-size: 1.1rem !important; }
+  /* wide tables scroll sideways instead of squeezing */
+  html.psm-app .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+}
+
+/* ===== Report / print pages — top toolbar (Print · Zoom · नवीन डिझाईन) =====
+   One tidy bar that stays on top while scrolling; on phones it wraps into
+   two rows: [Print | Zoom] then [नवीन डिझाईन] full width. Hidden in print. */
+.psm-report-bar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin: 0 0 16px; padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border: 1px solid #e5e7eb; border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+.dark .psm-report-bar { background: rgba(31, 41, 55, 0.96); border-color: #374151; }
+.psm-report-bar > * { order: 5; }
+/* green Print button */
+.psm-report-bar > button.bg-green-600 {
+  order: 1;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 18px !important; border-radius: 10px !important;
+  background: linear-gradient(135deg, #16a34a, #15803d) !important;
+  font-weight: 600; white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(22, 163, 74, 0.35) !important;
+}
+.psm-report-bar > button.bg-green-600:active { transform: translateY(1px); }
+/* Zoom group: [Zoom  −  115%  +  Reset] */
+.psm-report-bar > div.border {
+  order: 2;
+  height: 40px; padding: 3px !important; gap: 2px !important;
+  border-radius: 10px !important; border-color: #e5e7eb !important; box-shadow: none !important;
+  background: #f9fafb !important;
+}
+.psm-report-bar > div.border > span:first-child { font-size: 12px; padding: 0 6px; color: #6b7280; }
+.psm-report-bar > div.border > button { height: 32px !important; border-radius: 8px !important; }
+.psm-report-bar > div.border > button[title='Zoom out'],
+.psm-report-bar > div.border > button[title='Zoom in'] { width: 32px !important; background: #fff; border: 1px solid #e5e7eb; }
+.psm-report-bar > div.border > span.tabular-nums { width: 48px !important; }
+.psm-report-bar > div.border > button[title='Reset zoom'] { margin-left: 4px !important; color: #4f46e5 !important; font-weight: 600; }
+.psm-report-bar > span { order: 3; }
+/* नवीन डिझाईन — right side */
+.psm-report-bar > .relative, .psm-report-bar > button.bg-indigo-600 { order: 9; margin-left: auto; }
+.psm-report-bar > .relative > button.bg-indigo-600, .psm-report-bar > button.bg-indigo-600 {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 40px; padding: 0 16px !important; border-radius: 10px !important;
+  background: linear-gradient(135deg, #6366f1, #4f46e5) !important;
+  font-weight: 600; white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(79, 70, 229, 0.3) !important;
+}
+.psm-report-bar > .relative > .absolute {
+  left: auto !important; right: 0; margin-top: 6px !important;
+  min-width: 15rem; border-radius: 12px !important; padding: 4px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18) !important;
+}
+.psm-report-bar > .relative > .absolute > button { border-radius: 8px; }
+@media (max-width: 640px) {
+  .psm-report-bar { padding: 8px; gap: 8px; border-radius: 0 0 14px 14px; margin-left: -4px; margin-right: -4px; }
+  .psm-report-bar > button.bg-green-600 { flex: 1 1 auto; padding: 0 12px !important; }
+  .psm-report-bar > div.border > span:first-child { display: none; } /* "Zoom" word — icons are enough */
+  .psm-report-bar > .relative, .psm-report-bar > button.bg-indigo-600 { flex: 1 1 100%; margin-left: 0; }
+  .psm-report-bar > .relative > button.bg-indigo-600 { width: 100%; }
+  .psm-report-bar > .relative > .absolute { left: 0 !important; right: 0; width: auto !important; }
+  .psm-report-bar > span { flex: 1 1 100%; font-size: 12px; }
+}
+@media print { .psm-report-bar { display: none !important; } }
+
+/* ===== Android app: every centred popup becomes a mobile bottom sheet =====
+   full width, slides up from the bottom, header/footer stay put and only the
+   inside scrolls; the page behind does not move. Photo lightboxes (dark
+   backgrounds) keep their centred layout. */
+@keyframes psmSheetUp { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media screen and (max-width: 767px) {
+  html.psm-app .fixed.inset-0.flex.items-center.justify-center:not([class*='bg-black/8']):not([class*='bg-black/9']):not(.psm-keep-center) {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+  html.psm-app .fixed.inset-0.flex.items-center.justify-center:not([class*='bg-black/8']):not([class*='bg-black/9']):not(.psm-keep-center) > div {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: 92vh !important;
+    margin: 0 !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 20px 20px 0 0 !important;
+    animation: psmSheetUp .22s ease-out;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* shared <Modal>: header + footer fixed, body scrolls */
+  html.psm-app .psm-modal-box { display: flex !important; flex-direction: column; overflow: hidden !important; }
+  html.psm-app .psm-modal-box > div:first-child { flex-shrink: 0; padding: 14px 16px !important; }
+  html.psm-app .psm-modal-box h3 { font-size: 1.05rem !important; }
+  html.psm-app .psm-modal-body { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px !important; }
+  html.psm-app .psm-modal-box > div:last-child:not(.psm-modal-body) { flex-shrink: 0; padding: 12px 16px !important; }
+  /* page behind an open popup must not scroll */
+  html.psm-app:has(.fixed.inset-0:not(.pointer-events-none)) body { overflow: hidden !important; }
+}
+
+/* ===== Android app: the page is never wider than the phone =====
+   A wide table used to stretch the page, so "fixed" popups (select / delete
+   confirm) opened off-screen and needed scrolling. Wide content now scrolls
+   inside its own box; popups always sit on the visible screen. */
+@media screen {
+  /* only normal app pages (inside the layout); standalone reports keep sideways scroll */
+  html.psm-app:has(.psm-app-page), html.psm-app:has(.psm-app-page) body { max-width: 100vw; overflow-x: hidden; }
+  html.psm-app:has(.psm-app-page) #root { overflow-x: clip; }
+  html.psm-app .psm-app-page table { max-width: none; }
+  html.psm-app .psm-app-page .overflow-x-auto,
+  html.psm-app .psm-app-page .overflow-auto { max-width: 100%; }
+}
+
+/* ===== Android app: every toast message at the bottom of the screen ===== */
+html.psm-app .psm-toasts {
+  top: auto !important;
+  right: 12px !important;
+  left: 12px !important;
+  bottom: calc(16px + env(safe-area-inset-bottom)) !important;
+  align-items: center;
+  z-index: 100002 !important; /* above bottom sheets */
+}
+html.psm-app .psm-toasts > div {
+  min-width: 0 !important;
+  width: 100%;
+  max-width: 480px;
+  border-radius: 14px !important;
+  animation: psmSheetUp .22s ease-out !important;
+}

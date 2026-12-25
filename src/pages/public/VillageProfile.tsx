@@ -697,7 +697,7 @@ const LeaderCard = ({ tint, photo, name, tag, phone, meta, badge }: { tint: 'amb
         <div className="relative flex-shrink-0">
           <div className={`p-1 rounded-full bg-gradient-to-br ${amber ? 'from-amber-400 to-orange-500' : 'from-primary-400 to-primary-700'}`}>
             {photo ? (
-              <img loading="lazy" decoding="async" src={imgUrl(photo)} alt={name || ''} className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover ring-4 ring-white dark:ring-gray-800" />
+              <img src={imgUrl(photo)} alt={name || ''} className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover ring-4 ring-white dark:ring-gray-800" />
             ) : (
               <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white dark:bg-gray-700 flex items-center justify-center ring-4 ring-white dark:ring-gray-800">
                 <UserCircle2 className="w-20 h-20 text-gray-300 dark:text-gray-500" />
@@ -735,7 +735,7 @@ const MemberCard = ({ photo, name, designation, phone }: { photo?: string | null
     <div className="relative inline-block mb-3">
       <div className="p-0.5 rounded-full bg-gradient-to-br from-primary-400 to-primary-700">
         {photo ? (
-          <img loading="lazy" decoding="async" src={imgUrl(photo)} alt={name} className="w-24 h-24 rounded-full object-cover ring-4 ring-white dark:ring-gray-800" />
+          <img src={imgUrl(photo)} alt={name} className="w-24 h-24 rounded-full object-cover ring-4 ring-white dark:ring-gray-800" />
         ) : (
           <div className="w-24 h-24 rounded-full bg-white dark:bg-gray-700 flex items-center justify-center ring-4 ring-white dark:ring-gray-800">
             <UserCircle2 className="w-16 h-16 text-gray-300 dark:text-gray-500" />
@@ -987,7 +987,7 @@ const VillageProfile = () => {
                 <Quote className="absolute top-6 right-6 w-20 h-20 text-white/10" />
                 <div className="flex flex-col md:flex-row items-center gap-6">
                   {p.sarpanch_photo && (
-                    <img loading="lazy" decoding="async" src={imgUrl(p.sarpanch_photo)} alt={p.sarpanch_name || ''} className="w-28 h-28 rounded-2xl object-cover ring-4 ring-white/30 flex-shrink-0" />
+                    <img src={imgUrl(p.sarpanch_photo)} alt={p.sarpanch_name || ''} className="w-28 h-28 rounded-2xl object-cover ring-4 ring-white/30 flex-shrink-0" />
                   )}
                   <div className="text-center md:text-left">
                     {p.sarpanch_message && <p className="text-lg text-primary-50 leading-relaxed mb-4">"{p.sarpanch_message}"</p>}

@@ -11,6 +11,7 @@ import { fyLabel, fyOfDate } from '../../utils/fyConfig';
 import { canAnyCertificate, canModule } from '../../utils/permissions';
 import { isSuperUser, getActiveGp, clearActiveGp } from '../../utils/activeGp';
 import config from '../../config';
+import { isInApp } from '../../utils/inApp';
 import type { CategoryCard } from '../../interfaces/dashboard/Dashboard.types';
 
 const backendBase = config.api.baseUrl.replace(/\/api$/, '');
@@ -348,7 +349,7 @@ const Dashboard = () => {
 
       {/* App QR poster — staff print this so citizens can scan & install the app.
           Permission-gated (property-management staff); opens in a new tab. */}
-      {canModule('malmatta_nodni') && (
+      {canModule('malmatta_nodni') && !isInApp() && (
       <a
         href="/app-poster"
         target="_blank"
@@ -374,7 +375,7 @@ const Dashboard = () => {
       )}
 
       {/* Quick actions — permission-gated shortcuts to common tasks */}
-      {quickActions.length > 0 && (
+      {quickActions.length > 0 && !isInApp() && (
         <div className="mb-8">
           <h2 className="mb-3 text-sm font-bold text-gray-700 dark:text-gray-200">त्वरित कृती (Quick Actions)</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
@@ -431,9 +432,9 @@ const Dashboard = () => {
               </div>
               <div className="min-w-0 flex-1">
                 <div className={`text-2xl font-bold leading-none tabular-nums ${a.num}`}>{category.count}</div>
-                <div className="mt-1 truncate text-sm font-medium text-gray-700 dark:text-gray-200">{category.titleMr}</div>
+                <div className="mt-1 text-sm font-medium leading-snug text-gray-700 dark:text-gray-200 break-words">{category.titleMr}</div>
               </div>
-              <span className="text-gray-300 transition-all group-hover:text-primary-500 group-hover:translate-x-0.5">→</span>
+              <span className="hidden text-gray-300 transition-all group-hover:text-primary-500 group-hover:translate-x-0.5 sm:inline">→</span>
             </div>
           );
         })}

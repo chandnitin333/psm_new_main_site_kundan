@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { MessageCircle, X, Send, ArrowLeft, Volume2, VolumeX } from 'lucide-react';
 import { useToast } from '../../hooks/useToast';
 import { MarathiInput } from '../common';
@@ -23,9 +23,11 @@ const GramSahayak = () => {
   const navigate = useNavigate();
   const { toast, ToastContainer } = useToast();
 
-  // open state + conversation persist across layout remounts (each route group has its
-  // own DashboardLayout, so navigating remounts this widget — without this it'd close).
-  const [open, setOpen] = useState<boolean>(() => sessionStorage.getItem('gs_open') === '1');
+  // The chat (messages) survives navigation, but the panel itself closes whenever the
+  // user moves to another page — it must not stay open over the next screen.
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState<boolean>(false);
+  useEffect(() => { setOpen(false); }, [pathname]);
   const [msgs, setMsgs] = useState<Msg[]>(() => {
     try {
       const s = sessionStorage.getItem('gs_msgs');
@@ -69,8 +71,7 @@ const GramSahayak = () => {
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs, open]);
 
-  // persist open + messages so the widget survives layout remounts on navigation
-  useEffect(() => { sessionStorage.setItem('gs_open', open ? '1' : '0'); }, [open]);
+  // persist messages so the conversation survives layout remounts on navigation
   useEffect(() => {
     try { sessionStorage.setItem('gs_msgs', JSON.stringify(msgs.slice(-40))); } catch { /* ignore */ }
   }, [msgs]);

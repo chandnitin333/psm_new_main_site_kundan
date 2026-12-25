@@ -74,7 +74,7 @@ const Namuna8AnukramikaReport = () => {
           .anuk-report thead { display: table-header-group; }
         }`}</style>
 
-      <div className="no-print mb-4 flex flex-wrap items-center gap-3">
+      <div className="no-print psm-report-bar">
         <button
           onClick={() => window.print()}
           className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md font-medium shadow-sm transition-colors flex items-center gap-2"

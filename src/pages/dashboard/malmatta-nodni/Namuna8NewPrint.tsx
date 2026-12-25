@@ -135,7 +135,7 @@ const Namuna8NewPrint = () => {
           .n8n-zoom { zoom: 1 !important; page-break-inside: avoid; break-inside: avoid; }   /* ignore screen zoom while printing; keep report on one page */
         }`}</style>
 
-      <div className="no-print mb-4 flex items-center gap-3">
+      <div className="no-print psm-report-bar">
         <button
           onClick={() => window.print()}
           className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md font-medium shadow-sm transition-colors"
@@ -163,7 +163,7 @@ const Namuna8NewPrint = () => {
             +
           </button>
           <button
-            onClick={() => setZoom(1)}
+            onClick={() => setZoom(1.3)}
             className="ml-1 h-8 rounded px-3 text-xs font-medium text-gray-600 hover:bg-gray-100 active:bg-gray-200 transition-colors"
             title="Reset zoom"
           >
