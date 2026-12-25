@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { nodniService } from '../../../services';
 import { getPublicReportData, isPublicReportMode } from '../../../utils/publicReport';
 import { useReportShareUrl } from '../../../hooks/useReportShareUrl';
+import { sqftToSqm, landBhandvali as kcLandBhandvali, bandkamBhandvali as kcBandkamBhandvali, karFromBhandvali } from '../../../utils/karCalc';
 
 /* नमुना ८ नवीन आवृत्ती — नमुना ८ नियम ३२(१) कर आकारणी नोंदवही (वैयक्तिक असेसमेंट उतारा).
    Opened from the Print modal: /namuna-8-new-1?id=<nodni_id>. Same full nodni record source. */
@@ -13,6 +14,12 @@ const f = (v: unknown) => {
   if (v === null || v === undefined || v === '') return '';
   const num = Number(v);
   return isNaN(num) ? String(v) : Math.round(num).toString();
+};
+// क्षेत्रफळ (चौ.फु./चौ.मी.) व लांबी/रुंदी: दशांश महत्त्वाचे — 2 अंक ठेवा (600 चौ.फु. = 55.74 चौ.मी., 56 नाही)
+const fa = (v: unknown) => {
+  if (v === null || v === undefined || v === '') return '';
+  const num = Number(v);
+  return isNaN(num) ? String(v) : num.toFixed(2);
 };
 
 const Namuna8NewPrint = () => {
@@ -71,10 +78,11 @@ const Namuna8NewPrint = () => {
   const qrUrl = useReportShareUrl({ reportType: 'namuna8-new-single', sessionKey: undefined, params: { id: __id }, data: n, enabled: !isPublicReportMode() && !!n.anu_kramank });
 
   // ---- formulas (same as नमुना ८) ----
-  const sqmOf = (it: Row) => Number(it.ekun_shetrafal_choras_foot || 0) * 0.092903;
-  const landBhandvali = (it: Row) => sqmOf(it) * Number(it.jaminiche_varshik_mulya || 0);
+  const sqmOf = (it: Row) => sqftToSqm(it.ekun_shetrafal_choras_foot);
+  const landBhandvali = (it: Row) => kcLandBhandvali(it.ekun_shetrafal_choras_foot, it.jaminiche_varshik_mulya);
+  // भांडवली = चौ.मी. × वार्षिक मूल्य × घसारा × भारांक (utils/karCalc)
   const consBhandvali = (it: Row) =>
-    sqmOf(it) * Number(it.imaratiche_varshik_mulya || 0) * Number(it.bharank || 0);
+    kcBandkamBhandvali(it.ekun_shetrafal_choras_foot, it.imaratiche_varshik_mulya, it.ghasara_dar, it.bharank);
   const manoraKar = (it: Row) =>
     Number(it.ekun_shetrafal_choras_foot || 0) * Number(it.aakarani_dar || 0) * (Number(it.majla) || 1);
 
@@ -108,9 +116,9 @@ const Namuna8NewPrint = () => {
   const sumW = [sumBase, sumBase, sumBase, sumBase, sumBase, tableW - sumBase * 5];
 
   const area = (it: Row) => (
-    <>{f(sqmOf(it))}<br />( {f(it.ekun_shetrafal_choras_foot)} चौ,फू )</>
+    <>{fa(sqmOf(it))}<br />( {fa(it.ekun_shetrafal_choras_foot)} चौ,फू )</>
   );
-  const dims = (it: Row) => `( लांबी ${f(it.shetrafal_purv_paschim_foot)} x रुंदी ${f(it.shetrafal_uttar_dakshin_foot)} )`;
+  const dims = (it: Row) => `( लांबी ${fa(it.shetrafal_purv_paschim_foot)} x रुंदी ${fa(it.shetrafal_uttar_dakshin_foot)} )`;
 
   return (
     <div className="namuna8n-report bg-white text-black p-4" style={{ colorScheme: 'light' }}>
@@ -203,16 +211,16 @@ const Namuna8NewPrint = () => {
           <p className="text-sm">सन. {cy}-{cy + 1} साठी कर आकारणी नोंदवही (वैयक्तिक असेसमेंट उतारा पाहण्याकरीता)</p>
         </div>
         <div className="flex justify-between text-xs mt-1 mb-1">
+          <span>ग्रामपंचायत :- {loc.gramPanchayat}</span>
+          <span>तालुका :- {loc.taluka}</span>
           <span className="relative">
             {qrUrl && (
-              <span style={{ position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', marginBottom: 2, zIndex: 10 }}>
+              <span style={{ position: 'absolute', bottom: '100%', left: 0, marginBottom: 2, zIndex: 10 }}>
                 <QRCodeSVG value={qrUrl} size={44} level="M" marginSize={0} />
               </span>
             )}
-            ग्रामपंचायत :- {loc.gramPanchayat}
+            जिल्हा :- {loc.district}
           </span>
-          <span>तालुका :- {loc.taluka}</span>
-          <span>जिल्हा :- {loc.district}</span>
           <span>वार्ड नं. {s(n.ward_kramnak)}</span>
         </div>
 
@@ -279,7 +287,7 @@ const Namuna8NewPrint = () => {
                 <td className={td} />
                 <td className={tdv}>{f(landBhandvali(it))}</td>
                 <td className={tdv}>{s(it.aakarani_dar)}</td>
-                <td className={td}>{f(landBhandvali(it) * Number(it.aakarani_dar || 0) / 1000)}</td>
+                <td className={td}>{f(karFromBhandvali(landBhandvali(it), it.aakarani_dar))}</td>
                 <td className={td} /><td className={td} /><td className={td} /><td className={td} />
                 <td className={td} /><td className={td} /><td className={td} /><td className={td} /><td className={td} />
                 <td className={td} />
@@ -301,7 +309,7 @@ const Namuna8NewPrint = () => {
                 <td className={tdv}>{s(it.bharank)}</td>
                 <td className={tdv}>{f(consBhandvali(it))}</td>
                 <td className={tdv}>{s(it.aakarani_dar)}</td>
-                <td className={td}>{f(consBhandvali(it) * Number(it.aakarani_dar || 0) / 1000)}</td>
+                <td className={td}>{f(karFromBhandvali(consBhandvali(it), it.aakarani_dar))}</td>
                 <td className={td} /><td className={td} /><td className={td} /><td className={td} />
                 <td className={td} /><td className={td} /><td className={td} /><td className={td} /><td className={td} />
                 <td className={td} />

@@ -61,14 +61,25 @@ const Namuna9Print = () => {
   //  चालू = base amount, 5% दंड = addition, 5% सूट = discount, एकूण = total (post 5%)
   const sj = (n.sillak_joda as Row) || {};
   const sjn = (k: string) => Number(sj[k] || 0);
+  const hasSillak = !!n.sillak_joda;
 
-  const gruhkar = sjn('gruhkar_v_bhumikar');
-  const viz = sjn('viz_divabatti_kar');
-  const aarogya = sjn('aarogya_rakshan_kar');
-  const safai = sjn('safae_kar');
-  const samanya = sjn('samanya_pani_kar');
-  const vishesh = sjn('vishesh_pani_kar');
-  const etar = sjn('etar_fees');
+  // सिल्लक जोडा नसल्यास (या वर्षाची मागणी अजून तयार नाही) चालू कॉलम रिकामा येत होता.
+  // तेव्हा चालू = नोंदणीतील आकारलेला कर: गृहकर व भूमीकर + इतर कर (tax_id: 1 वीज, 2 आरोग्य,
+  // 3 सफाई, 4 सामान्य पाणी, 5 विशेष पाणी, 6 इतर).
+  const otherTax = (n.other_tax_calculation as Row[]) || [];
+  const assessedTax = (taxId: number) => {
+    const t = otherTax.find((x) => Number(x.tax_id) === taxId);
+    return t && t.tax_rate != null ? Number(t.tax_rate) || 0 : 0;
+  };
+  const chaluOf = (sjKey: string, assessed: () => number) => (hasSillak ? sjn(sjKey) : assessed());
+
+  const gruhkar = chaluOf('gruhkar_v_bhumikar', () => Number(n.gruhkar_v_bhumikar || n.kar_gruhkar_v_bhumikar || 0));
+  const viz = chaluOf('viz_divabatti_kar', () => assessedTax(1));
+  const aarogya = chaluOf('aarogya_rakshan_kar', () => assessedTax(2));
+  const safai = chaluOf('safae_kar', () => assessedTax(3));
+  const samanya = chaluOf('samanya_pani_kar', () => assessedTax(4));
+  const vishesh = chaluOf('vishesh_pani_kar', () => assessedTax(5));
+  const etar = chaluOf('etar_fees', () => assessedTax(6));
   const notice = sjn('notice_fees');
 
   // previous-year sillak (मागील side). दंड applies on मागील, so its % comes from here.
@@ -320,7 +331,7 @@ const Namuna9Print = () => {
             {/* Row 5 — subtotal एकूण (भोगवटदार + मिलकत labels appear here) */}
             <tr className="font-bold">
               <td className={tdL}>भोगवटदाराचे नाव</td>
-              <td className={tdL} colSpan={4}>मिलकत प्रकार</td>
+              <td className={tdL} colSpan={4}>मिळकत प्रकार</td>
               <td className={tdL}>एकूण</td>
               <td className={td}>{f(mSubtotal4)}</td><td className={td}>{f(subtotal4)}</td><td className={td} /><td className={td} /><td className={td}>{f(ekSubtotal4)}</td>
               <td className={tdL}>एकूण</td>

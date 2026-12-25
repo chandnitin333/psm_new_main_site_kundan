@@ -4,6 +4,7 @@ import { nodniService } from '../../../services';
 import config from '../../../config';
 import { getPublicReportData, isPublicReportMode } from '../../../utils/publicReport';
 import { useReportShareUrl } from '../../../hooks/useReportShareUrl';
+import { sqftToSqm, landBhandvali as kcLandBhandvali, bandkamBhandvali as kcBandkamBhandvali, karFromBhandvali, KAR_BASIS } from '../../../utils/karCalc';
 
 /* नमुना ८ चित्रे (multiple) — one नमुना-८ + image block per property/page.
    Filters via sessionStorage 'namuna8ImagesParams' from the Namuna 8 ahval page. */
@@ -15,11 +16,18 @@ const f = (v: unknown) => {
   const num = Number(v);
   return isNaN(num) ? String(v) : Math.round(num).toString();
 };
+// क्षेत्रफळ (चौ.फु./चौ.मी.) व लांबी/रुंदी: दशांश महत्त्वाचे — 2 अंक ठेवा (600 चौ.फु. = 55.74 चौ.मी., 56 नाही)
+const fa = (v: unknown) => {
+  if (v === null || v === undefined || v === '') return '';
+  const num = Number(v);
+  return isNaN(num) ? String(v) : num.toFixed(2);
+};
 
-const sqmOf = (it: Row) => Number(it.ekun_shetrafal_choras_foot || 0) * 0.092903;
-const landBhandvali = (it: Row) => sqmOf(it) * Number(it.jaminiche_varshik_mulya || 0);
-const consBhandvali = (it: Row) =>
-  sqmOf(it) * Number(it.imaratiche_varshik_mulya || 0) * Number(it.bharank || 0);
+const sqmOf = (it: Row) => sqftToSqm(it.ekun_shetrafal_choras_foot);
+const landBhandvali = (it: Row) => kcLandBhandvali(it.ekun_shetrafal_choras_foot, it.jaminiche_varshik_mulya);
+// भांडवली = चौ.मी. × वार्षिक मूल्य × घसारा × भारांक (utils/karCalc)
+  const consBhandvali = (it: Row) =>
+    kcBandkamBhandvali(it.ekun_shetrafal_choras_foot, it.imaratiche_varshik_mulya, it.ghasara_dar, it.bharank);
 const manoraKar = (it: Row) =>
   Number(it.ekun_shetrafal_choras_foot || 0) * Number(it.aakarani_dar || 0) * (Number(it.majla) || 1);
 
@@ -33,6 +41,7 @@ const RecordBlock = ({ n, loc, cy, qrUrl, blank = false }: { n: Row; loc: { dist
   // blank form: value cells रिकामे (0 सुद्धा नको), header dynamic
   const sv = (v: unknown) => (blank ? '' : s(v));
   const fv = (v: unknown) => (blank ? '' : f(v));
+  const fav = (v: unknown) => (blank ? '' : fa(v));
   const blankH = blank ? { height: '30px' } : undefined;
   // चित्रे variant सर्वात उंच आहे (image + मोठा टीप paragraph) — पान नंबर पुढच्या पानावर जाऊ नये
   // म्हणून इथे कमी रिकाम्या ओळी ठेवतो जेणेकरून सर्व एका A4 पानावर बसेल.
@@ -66,16 +75,16 @@ const RecordBlock = ({ n, loc, cy, qrUrl, blank = false }: { n: Row; loc: { dist
         <p className="text-sm">सदर नोंद ग्रामपंचायत नमुना ८ पान क्रमांक __{blank ? '   ' : sv(n.anu_kramank)}__ वरून घेण्यात आली</p>
       </div>
       <div className="flex justify-between text-sm mt-1 mb-1">
-        <span>जिल्हा :- {loc.district}</span>
-        <span>तालुका :- {loc.taluka}</span>
         <span className="relative">
           {qrUrl && (
-            <span style={{ position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', marginBottom: 2, zIndex: 10 }}>
+            <span style={{ position: 'absolute', bottom: '100%', left: 0, marginBottom: 2, zIndex: 10 }}>
               <QRCodeSVG value={qrUrl} size={56} level="M" marginSize={0} />
             </span>
           )}
-          ग्रामपंचायत :- {loc.gramPanchayat}
+          जिल्हा :- {loc.district}
         </span>
+        <span>तालुका :- {loc.taluka}</span>
+        <span>ग्रामपंचायत :- {loc.gramPanchayat}</span>
       </div>
 
       {/* property block — एकदाच (page 1 वर) */}
@@ -99,7 +108,7 @@ const RecordBlock = ({ n, loc, cy, qrUrl, blank = false }: { n: Row; loc: { dist
             <td className={td} colSpan={2}>{sv(n.pinyacha_panyachi_vyavastha)}</td>
             <td className={td} colSpan={2}>शौचालय</td>
             <td className={td}>{sv(n.ghari_souychalaya)}</td>
-            <td className={td} colSpan={2}>मिलकत प्रकार</td>
+            <td className={td} colSpan={2}>मिळकत प्रकार</td>
             <td className={td} colSpan={2}>{sv(n.milkat_prakar) || '-'}</td>
           </tr>
           <tr style={{ height: '30px' }}>
@@ -154,12 +163,12 @@ const RecordBlock = ({ n, loc, cy, qrUrl, blank = false }: { n: Row; loc: { dist
             <td className={td} colSpan={4}>उर्वरितखाली जागा (चौ. मीटर)</td>
           </tr>
           <tr style={{ height: '36px' }}>
-            <td className={td} colSpan={3}>{fv(n.lambi)}</td>
-            <td className={td} colSpan={3}>{fv(n.rundi)}</td>
-            <td className={td} colSpan={3}>{fv(n.shetrafal_choras_foot)}</td>
-            <td className={td} colSpan={3}>{fv(n.shetrafal_choras_meter)}</td>
-            <td className={td} colSpan={4}>{fv(n.urvarit_khali_jaga_choras_foot)}</td>
-            <td className={td} colSpan={4}>{fv(Number(n.urvarit_khali_jaga_choras_foot || 0) * 0.092903)}</td>
+            <td className={td} colSpan={3}>{fav(n.lambi)}</td>
+            <td className={td} colSpan={3}>{fav(n.rundi)}</td>
+            <td className={td} colSpan={3}>{fav(n.shetrafal_choras_foot)}</td>
+            <td className={td} colSpan={3}>{fav(n.shetrafal_choras_meter)}</td>
+            <td className={td} colSpan={4}>{fav(n.urvarit_khali_jaga_choras_foot)}</td>
+            <td className={td} colSpan={4}>{fav(sqftToSqm(n.urvarit_khali_jaga_choras_foot))}</td>
           </tr>
         </tbody>
       </table>
@@ -203,17 +212,17 @@ const RecordBlock = ({ n, loc, cy, qrUrl, blank = false }: { n: Row; loc: { dist
               <td className={td} colSpan={2}>एकूण जागा</td>
               <td className={td} colSpan={2}>&nbsp;</td>
               <td className={td}>&nbsp;</td>
-              <td className={td} colSpan={2}>{fv(it.shetrafal_purv_paschim_foot)}</td>
-              <td className={td} colSpan={2}>{fv(it.shetrafal_uttar_dakshin_foot)}</td>
-              <td className={td} colSpan={2}>{fv(it.ekun_shetrafal_choras_foot)}</td>
-              <td className={td} colSpan={2}>{fv(sqmOf(it))}</td>
+              <td className={td} colSpan={2}>{fav(it.shetrafal_purv_paschim_foot)}</td>
+              <td className={td} colSpan={2}>{fav(it.shetrafal_uttar_dakshin_foot)}</td>
+              <td className={td} colSpan={2}>{fav(it.ekun_shetrafal_choras_foot)}</td>
+              <td className={td} colSpan={2}>{fav(sqmOf(it))}</td>
               <td className={td}>{fv(it.jaminiche_varshik_mulya)}</td>
               <td className={td}>&nbsp;</td>
               <td className={td}>&nbsp;</td>
               <td className={td} colSpan={2}>{fv(landBhandvali(it))}</td>
               <td className={td}>{sv(it.aakarani_dar)}</td>
-              <td className={td} colSpan={3}>{fv(landBhandvali(it) / 1000)}</td>
-              <td className={td} colSpan={3}>{fv(landBhandvali(it) * Number(it.aakarani_dar || 0) / 1000)}</td>
+              <td className={td} colSpan={3}>{fv(KAR_BASIS)}</td>
+              <td className={td} colSpan={3}>{fv(karFromBhandvali(landBhandvali(it), it.aakarani_dar))}</td>
             </tr>
           ))}
           {cons.map((it, i) => (
@@ -223,17 +232,17 @@ const RecordBlock = ({ n, loc, cy, qrUrl, blank = false }: { n: Row; loc: { dist
               <td className={td} colSpan={2}>{sv(it.vapar_prakar)}</td>
               <td className={td} colSpan={2}>{sv(it.bandkam_majla_name)}</td>
               <td className={td}>{sv(it.vayoman)}</td>
-              <td className={td} colSpan={2}>{fv(it.shetrafal_purv_paschim_foot)}</td>
-              <td className={td} colSpan={2}>{fv(it.shetrafal_uttar_dakshin_foot)}</td>
-              <td className={td} colSpan={2}>{fv(it.ekun_shetrafal_choras_foot)}</td>
-              <td className={td} colSpan={2}>{fv(sqmOf(it))}</td>
+              <td className={td} colSpan={2}>{fav(it.shetrafal_purv_paschim_foot)}</td>
+              <td className={td} colSpan={2}>{fav(it.shetrafal_uttar_dakshin_foot)}</td>
+              <td className={td} colSpan={2}>{fav(it.ekun_shetrafal_choras_foot)}</td>
+              <td className={td} colSpan={2}>{fav(sqmOf(it))}</td>
               <td className={td}>{fv(it.imaratiche_varshik_mulya)}</td>
               <td className={td}>{sv(it.ghasara_dar)}</td>
               <td className={td}>{sv(it.bharank)}</td>
               <td className={td} colSpan={2}>{fv(consBhandvali(it))}</td>
               <td className={td}>{sv(it.aakarani_dar)}</td>
-              <td className={td} colSpan={3}>{fv(consBhandvali(it) / 1000)}</td>
-              <td className={td} colSpan={3}>{fv(consBhandvali(it) * Number(it.aakarani_dar || 0) / 1000)}</td>
+              <td className={td} colSpan={3}>{fv(KAR_BASIS)}</td>
+              <td className={td} colSpan={3}>{fv(karFromBhandvali(consBhandvali(it), it.aakarani_dar))}</td>
             </tr>
           ))}
           {manora.map((it, i) => (
@@ -243,10 +252,10 @@ const RecordBlock = ({ n, loc, cy, qrUrl, blank = false }: { n: Row; loc: { dist
               <td className={td} colSpan={2}>{sv(it.vapar_prakar)}</td>
               <td className={td} colSpan={2}>{sv(it.manoryache_bhag_name)}</td>
               <td className={td}>&nbsp;</td>
-              <td className={td} colSpan={2}>{fv(it.shetrafal_purv_paschim_foot)}</td>
-              <td className={td} colSpan={2}>{fv(it.shetrafal_uttar_dakshin_foot)}</td>
-              <td className={td} colSpan={2}>{fv(it.ekun_shetrafal_choras_foot)}</td>
-              <td className={td} colSpan={2}>{fv(sqmOf(it))}</td>
+              <td className={td} colSpan={2}>{fav(it.shetrafal_purv_paschim_foot)}</td>
+              <td className={td} colSpan={2}>{fav(it.shetrafal_uttar_dakshin_foot)}</td>
+              <td className={td} colSpan={2}>{fav(it.ekun_shetrafal_choras_foot)}</td>
+              <td className={td} colSpan={2}>{fav(sqmOf(it))}</td>
               <td className={td}>&nbsp;</td>
               <td className={td}>&nbsp;</td>
               <td className={td}>&nbsp;</td>

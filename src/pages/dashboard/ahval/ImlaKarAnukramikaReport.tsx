@@ -48,7 +48,7 @@ const ImlaKarAnukramikaReport = () => {
           const all = (res.data as Row[]) || [];
           const isImla = (n: Row) => {
             const v = s(n.milkat_prakar).trim().toLowerCase();
-            return v === 'imlakar' || v === 'इमलाकर';
+            return v === 'imlakar' || v === 'इमलाकर' || v === 'इमलाकार';
           };
           setRecords(all.filter(isImla));
         }

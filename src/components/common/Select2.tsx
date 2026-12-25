@@ -42,8 +42,11 @@ const Select2 = ({
 }: Select2Props) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [highlighted, setHighlighted] = useState(-1); // keyboard-highlighted option index
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -84,8 +87,70 @@ const Select2 = ({
       onChange?.(optionValue);
       setIsOpen(false);
       setSearchTerm('');
+      // keep keyboard flow: focus returns to the field so Tab goes to the next one
+      triggerRef.current?.focus();
     }
   };
+
+  // ---- Keyboard support: ↓/↑ open + move, Enter selects, Esc closes, Tab closes ----
+  const openList = () => {
+    if (disabled) return;
+    const cur = filteredOptions.findIndex((o) => o.value === value);
+    setHighlighted(cur >= 0 ? cur : 0);
+    setIsOpen(true);
+  };
+
+  const closeList = (refocus: boolean) => {
+    setIsOpen(false);
+    setSearchTerm('');
+    setHighlighted(-1);
+    if (refocus) triggerRef.current?.focus();
+  };
+
+  const moveHighlight = (dir: 1 | -1) => {
+    const n = filteredOptions.length;
+    if (!n) return;
+    let i = highlighted;
+    for (let step = 0; step < n; step++) {
+      i = (i + dir + n) % n;
+      if (!filteredOptions[i].disabled) break;
+    }
+    setHighlighted(i);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (disabled) return;
+    if (!isOpen) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openList();
+      }
+      return;
+    }
+    switch (e.key) {
+      case 'ArrowDown': e.preventDefault(); moveHighlight(1); break;
+      case 'ArrowUp': e.preventDefault(); moveHighlight(-1); break;
+      case 'Enter': {
+        e.preventDefault();
+        const opt = filteredOptions[highlighted];
+        if (opt && !opt.disabled) handleSelect(opt.value);
+        break;
+      }
+      case 'Escape': e.preventDefault(); e.stopPropagation(); closeList(true); break;
+      case 'Tab': closeList(false); break; // let Tab move to the next field
+    }
+  };
+
+  // keep highlight valid while typing in search, and scroll it into view
+  useEffect(() => {
+    if (isOpen && highlighted >= filteredOptions.length) setHighlighted(filteredOptions.length ? 0 : -1);
+  }, [isOpen, filteredOptions.length, highlighted]);
+
+  useEffect(() => {
+    if (!isOpen || highlighted < 0 || !listRef.current) return;
+    const el = listRef.current.querySelector<HTMLElement>(`[data-idx="${highlighted}"]`);
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [isOpen, highlighted]);
 
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -108,7 +173,7 @@ const Select2 = ({
     : value !== undefined && value !== '';
 
   return (
-    <div className={`w-full ${className}`} ref={containerRef}>
+    <div className={`w-full ${className}`} ref={containerRef} onKeyDown={handleKeyDown}>
       {label && (
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
           {label}
@@ -118,9 +183,10 @@ const Select2 = ({
 
       <div className="relative">
         <button
+          ref={triggerRef}
           type="button"
           name={name}
-          onClick={() => !disabled && setIsOpen(!isOpen)}
+          onClick={() => { if (disabled) return; if (isOpen) closeList(false); else openList(); }}
           disabled={disabled}
           tabIndex={tabIndex}
           className={`w-full px-4 py-2 text-left border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-colors flex items-center justify-between ${
@@ -157,7 +223,7 @@ const Select2 = ({
                     ref={searchInputRef}
                     type="text"
                     value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onChange={(e) => { setSearchTerm(e.target.value); setHighlighted(0); }}
                     placeholder="Search..."
                     className="w-full pl-9 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                     onClick={(e) => e.stopPropagation()}
@@ -166,28 +232,34 @@ const Select2 = ({
               </div>
             )}
 
-            <div className="overflow-y-auto max-h-48">
+            <div className="overflow-y-auto max-h-48" ref={listRef}>
               {filteredOptions.length === 0 ? (
                 <div className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 text-center">
                   No options found
                 </div>
               ) : (
-                filteredOptions.map((option) => {
+                filteredOptions.map((option, idx) => {
                   const isSelected = multiple
                     ? (value as (string | number)[])?.includes(option.value)
                     : value === option.value;
+                  const isHighlighted = idx === highlighted;
 
                   return (
                     <button
                       key={option.value}
                       type="button"
+                      data-idx={idx}
+                      tabIndex={-1}
+                      onMouseEnter={() => setHighlighted(idx)}
                       onClick={() => !option.disabled && handleSelect(option.value)}
                       disabled={option.disabled}
                       className={`w-full text-left px-4 py-2 text-sm transition-colors ${
                         isSelected
                           ? 'bg-primary-600 text-white'
-                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                      } ${
+                          : isHighlighted
+                            ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white'
+                            : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                      } ${isHighlighted && isSelected ? 'ring-2 ring-inset ring-primary-300' : ''} ${
                         option.disabled
                           ? 'opacity-50 cursor-not-allowed'
                           : 'cursor-pointer'

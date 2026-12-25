@@ -8,7 +8,7 @@ import { fyLabel } from '../../../utils/fyConfig';
 
 /* इमलाकर मोजमाप यादी — नमुना-८ style block per property (one per printed page), now with
    a property-image box on the right (same fixed-grid layout as नमुना ८ चित्रे so everything
-   fits). Only इमलाकर properties (मिलकत प्रकार = इमलाकर). Filters via sessionStorage 'imlakarParams'. */
+   fits). Only इमलाकर properties (मिळकत प्रकार = इमलाकर). Filters via sessionStorage 'imlakarParams'. */
 
 type Row = Record<string, unknown>;
 const s = (v: unknown) => (v === null || v === undefined ? '' : String(v));
@@ -97,7 +97,7 @@ const RecordBlock = ({ n, loc, cy, qrUrl, blank = false }: { n: Row; loc: { dist
             <td className={td} colSpan={2}>{sv(n.pinyacha_panyachi_vyavastha)}</td>
             <td className={td} colSpan={2}>शौचालय</td>
             <td className={td}>{sv(n.ghari_souychalaya)}</td>
-            <td className={td} colSpan={2}>मिलकत प्रकार</td>
+            <td className={td} colSpan={2}>मिळकत प्रकार</td>
             <td className={td} colSpan={2}>{sv(n.milkat_prakar) || '-'}</td>
           </tr>
           <tr style={{ height: '30px' }}>
@@ -348,13 +348,13 @@ const ImlaKarReport = () => {
       try {
         const pub = getPublicReportData<Row[]>();
         if (pub) { setRecords(pub); return; }
-        // ward optional. Only इमलाकर properties (मिलकत प्रकार = इमलाकर).
+        // ward optional. Only इमलाकर properties (मिळकत प्रकार = इमलाकर).
         const res = await nodniService.getDharkachiYadi(params.ward, params.start, params.end, '', params.year);
         if (res.success) {
           const all = (res.data as Row[]) || [];
           const isImla = (n: Row) => {
             const v = s(n.milkat_prakar).trim().toLowerCase();
-            return v === 'imlakar' || v === 'इमलाकर';
+            return v === 'imlakar' || v === 'इमलाकर' || v === 'इमलाकार';
           };
           setRecords(all.filter(isImla));
         }

@@ -447,7 +447,7 @@ const CitizenMalmatta = () => {
                     <h4 className="mb-3 text-sm font-bold text-primary-700 dark:text-primary-300">वापर व सूट तपशील / Usage & Exemptions</h4>
                     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                       <Flag label="घरी शौचालय आहे का?" value={rec.ghari_souychalaya} />
-                      <Flag label="इमारत/मोकळी जागा दळण किंवा इतर प्रयोजनासाठी वापरली जाते का?" value={rec.imarat_kiva_mokdi_jaga} />
+                      <Flag label="इमारत/मोकळी जागा दळणवळण किंवा इतर प्रयोजनासाठी वापरली जाते का?" value={rec.imarat_kiva_mokdi_jaga} />
                       <Flag label="इमारत/जमीन केवळ धार्मिक/शैक्षणिक प्रयोजनासाठी वापरली जाते का?" value={rec.imarat_jamin_keval_dharmik_shekshink} />
                       <Flag label="भोगवटदार शौर्य/सेवा पदक धारक आहे का?" value={rec.bhogvatdar_sarkarsasan_dalatil} />
                       <Flag label="शासकीय/सामाजिक/धार्मिक इमारत किंवा सेवानिवृत्त अधिकारी आहे का?" value={rec.shaskiy_samajik_sevanivrut_imarat} />
@@ -522,7 +522,7 @@ const CitizenMalmatta = () => {
                       <Cell label="कर (गृहकर व भूमिकर)" value={money(rec.kar_gruhkar_v_bhumikar)} />
                       <Cell label="चालू कर" value={money(rec.chalu_kar)} />
                       <Cell label="मागील बाकी" value={money(rec.magil_baki)} />
-                      <Cell label="मागाहून घट/बदल" value={money(rec.magahun_ghat_kiva_badal)} />
+                      <Cell label="मागेहून घट/बदल" value={money(rec.magahun_ghat_kiva_badal)} />
                     </div>
                     <div className="mt-4 flex items-center justify-between rounded-xl bg-primary-600 px-5 py-3 text-white">
                       <span className="text-sm font-semibold sm:text-base">एकूण कर भरणे / Total Tax Payable</span>

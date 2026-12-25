@@ -71,7 +71,7 @@ const RecordCard = ({ n, loc, cy, blank = false }: { n: Row; loc: Loc; cy: numbe
         <div className="n9c-ident">
           {[
             ['खातेधारकाचे नाव', n.ghar_malkache_nav], ['भोगवटदाराचे नाव', n.bhogavat_darache_nav],
-            ['मालमत्ता क्र.', n.malmatta_number], ['मिलकत प्रकार', n.milkat_prakar],
+            ['मालमत्ता क्र.', n.malmatta_number], ['मिळकत प्रकार', n.milkat_prakar],
             ['खसरा क्र.', n.khasara_number], ['सर्वे क्र.', n.survey_number], ['प्लॉट क्र.', n.plot_number],
             ['पत्ता', n.patta_nagar_layout_society],
           ].map(([k, v]) => (

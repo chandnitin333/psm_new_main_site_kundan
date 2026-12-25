@@ -1,4 +1,5 @@
 import { Edit2, Trash2 } from 'lucide-react';
+import { sqftToSqm, landBhandvali, landKar } from '../../../utils/karCalc';
 import type { KhulaBhukhandData } from '../../../interfaces/dashboard/nodni-form/KhulaBhukhandModal.types';
 
 interface KhulaBhukhandTableProps {
@@ -92,7 +93,7 @@ const KhulaBhukhandTable = ({ records, onEdit, onDelete }: KhulaBhukhandTablePro
                 </td>
                 <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
                   {record.ekunShetrafalChorasFoot
-                    ? (Number(record.ekunShetrafalChorasFoot) * 0.092903).toFixed(2)
+                    ? sqftToSqm(record.ekunShetrafalChorasFoot).toFixed(2)
                     : '-'}
                 </td>
                 <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
@@ -103,12 +104,12 @@ const KhulaBhukhandTable = ({ records, onEdit, onDelete }: KhulaBhukhandTablePro
                 </td>
                 <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
                   {record.ekunShetrafalChorasFoot && record.jaminicheVarshikMulya
-                    ? (Number(record.ekunShetrafalChorasFoot) * 0.092903 * Number(record.jaminicheVarshikMulya)).toFixed(2)
+                    ? landBhandvali(record.ekunShetrafalChorasFoot, record.jaminicheVarshikMulya).toFixed(2)
                     : '-'}
                 </td>
                 <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
                   {record.ekunShetrafalChorasFoot && record.jaminicheVarshikMulya && record.aakraniDar
-                    ? ((Number(record.ekunShetrafalChorasFoot) * 0.092903 * Number(record.jaminicheVarshikMulya) * Number(record.aakraniDar)) / 1000).toFixed(2)
+                    ? String(landKar(record.ekunShetrafalChorasFoot, record.jaminicheVarshikMulya, record.aakraniDar))
                     : '-'}
                 </td>
                 <td className="px-4 py-3 text-sm">
@@ -156,7 +157,7 @@ const KhulaBhukhandTable = ({ records, onEdit, onDelete }: KhulaBhukhandTablePro
               <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
                 {records.reduce((sum, record) =>
                   sum + (record.ekunShetrafalChorasFoot
-                    ? Number(record.ekunShetrafalChorasFoot) * 0.092903
+                    ? sqftToSqm(record.ekunShetrafalChorasFoot)
                     : 0), 0
                 ).toFixed(2)}
               </td>
@@ -169,14 +170,14 @@ const KhulaBhukhandTable = ({ records, onEdit, onDelete }: KhulaBhukhandTablePro
               <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
                 {records.reduce((sum, record) =>
                   sum + (record.ekunShetrafalChorasFoot && record.jaminicheVarshikMulya
-                    ? Number(record.ekunShetrafalChorasFoot) * 0.092903 * Number(record.jaminicheVarshikMulya)
+                    ? landBhandvali(record.ekunShetrafalChorasFoot, record.jaminicheVarshikMulya)
                     : 0), 0
                 ).toFixed(2)}
               </td>
               <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
                 {records.reduce((sum, record) =>
                   sum + (record.ekunShetrafalChorasFoot && record.jaminicheVarshikMulya && record.aakraniDar
-                    ? (Number(record.ekunShetrafalChorasFoot) * 0.092903 * Number(record.jaminicheVarshikMulya) * Number(record.aakraniDar)) / 1000
+                    ? landKar(record.ekunShetrafalChorasFoot, record.jaminicheVarshikMulya, record.aakraniDar)
                     : 0), 0
                 ).toFixed(2)}
               </td>

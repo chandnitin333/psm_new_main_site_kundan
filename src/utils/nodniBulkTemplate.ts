@@ -22,7 +22,7 @@ export const NODNI_BULK_COLUMNS: BulkColumn[] = [
   { field: 'mobile_number', header: 'मोबाईल (१० अंकी)' },
   { field: 'aadahar_card_number', header: 'आधार (१२ अंकी)' },
   { field: 'matdar_card_number', header: 'मतदार कार्ड (ABC1234567)' },
-  { field: 'milkat_prakar', header: 'मिलकत प्रकार' },
+  { field: 'milkat_prakar', header: 'मिळकत प्रकार' },
   { field: 'vanijya_prakar', header: 'वाणिज्य प्रकार' },
   { field: 'pinyacha_panyachi_vyavastha', header: 'पाणी व्यवस्था' },
   { field: 'ghari_souychalaya', header: 'शौचालय' },
@@ -42,7 +42,7 @@ export const NODNI_BULK_COLUMNS: BulkColumn[] = [
 // dropdown (radio) fields → allowed values
 const YESNO = ['होय', 'नाही'];
 export const NODNI_CHOICES: Record<string, string[]> = {
-  milkat_prakar: ['अधिकृत', 'इमलाकार', 'घरकुल', 'घर कर लावायचे'],
+  milkat_prakar: ['अधिकृत', 'इमलाकर', 'घरकुल', 'घर कर लावायचे'],
   vanijya_prakar: ['औद्योगिक', 'मनोरा'],
   pinyacha_panyachi_vyavastha: ['हातपंप', 'विहीर', 'सार्वजनिक नळ', 'घरी नळ', 'नाही'],
   ghari_souychalaya: YESNO,
@@ -55,6 +55,8 @@ export const NODNI_CHOICES: Record<string, string[]> = {
 const norm = (h: string) => String(h).replace(/\*/g, '').replace(/\(.*?\)/g, '').trim();
 const HEADER_TO_FIELD: Record<string, string> = {};
 NODNI_BULK_COLUMNS.forEach((c) => { HEADER_TO_FIELD[norm(c.header)] = c.field; });
+// जुन्या template मधील header (मिलकत) पण चालेल
+HEADER_TO_FIELD[norm('मिलकत प्रकार')] = 'milkat_prakar';
 
 const DEMO_ROWS: Record<string, string>[] = [
   {
@@ -74,7 +76,7 @@ const DEMO_ROWS: Record<string, string>[] = [
     khasara_number: '46', survey_number: '79', ghar_malkache_nav: 'निखिल भगत',
     patni_mulache_nav: 'प्रिया भगत', bhogavat_darache_nav: 'निखिल भगत',
     patta_nagar_layout_society: 'मु.पो. बोरखेडी, ता. जि. नागपूर', mobile_number: '9822012345',
-    aadahar_card_number: '987654321012', matdar_card_number: 'XYZ7654321', milkat_prakar: 'इमलाकार',
+    aadahar_card_number: '987654321012', matdar_card_number: 'XYZ7654321', milkat_prakar: 'इमलाकर',
     vanijya_prakar: 'औद्योगिक', pinyacha_panyachi_vyavastha: 'विहीर', ghari_souychalaya: 'नाही',
     imarat_kiva_mokdi_jaga: 'होय', imarat_jamin_keval_dharmik_shekshink: 'नाही',
     bhogvatdar_sarkarsasan_dalatil: 'नाही', shaskiy_samajik_sevanivrut_imarat: 'नाही',
