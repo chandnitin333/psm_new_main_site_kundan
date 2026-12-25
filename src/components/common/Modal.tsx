@@ -28,7 +28,10 @@ const Modal = ({
   // Close on escape key
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      // If an inner popup (Marathi suggestion list / dropdown list) already used this Esc to
+      // close itself, it marks the event (preventDefault) — then keep the modal open; the
+      // next Esc closes the modal.
+      if (e.key === 'Escape' && isOpen && !e.defaultPrevented) {
         onClose();
       }
     };

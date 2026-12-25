@@ -62,6 +62,35 @@ const NodniForm = () => {
     }
   };
   const editApiDataRef = useRef<Record<string, any> | null>(null);
+  // शौचालय radio वरून Tab → थेट मिळकत प्रकार (वाणिज्य प्रकार वगळून)
+  const milkatPrakarRef = useRef<HTMLDivElement>(null);
+  // मनोरा modal बंद झाल्यावर → थेट 'इतर कर गणना' चा पहिला checkbox
+  const otherTaxRef = useRef<HTMLDivElement>(null);
+  // Tab flow: उर्वरित खाली जागा → मागेहून शेरे → इमेज निवडा
+  const magahunWrapRef = useRef<HTMLDivElement>(null);
+  const imagePickRef = useRef<HTMLLabelElement>(null);
+  // इमेज निवडल्यावर / इमेज बटणावरून Tab → थेट 'जतन करा'
+  const formSaveBtnRef = useRef<HTMLButtonElement>(null);
+  const focusFormSave = () => setTimeout(() => {
+    const b = formSaveBtnRef.current;
+    if (b) { b.focus(); b.scrollIntoView({ block: 'center' }); }
+  }, 50);
+  const focusOtherTax = () => setTimeout(() => {
+    const cb = otherTaxRef.current?.querySelector<HTMLInputElement>('input[type="checkbox"]:not(:disabled)');
+    if (cb) { cb.focus(); cb.scrollIntoView({ block: 'center' }); }
+  }, 50);
+  // मिळकत प्रकार निवडल्यावर → थेट लांबी (Tab ने किंवा माऊसने निवडल्यावर)
+  const lambiRef = useRef<HTMLInputElement>(null);
+  const focusLambi = () => setTimeout(() => lambiRef.current?.focus(), 0);
+  const tabToLambi = (e: React.KeyboardEvent) => {
+    if (e.key === 'Tab' && !e.shiftKey && lambiRef.current) { e.preventDefault(); lambiRef.current.focus(); }
+  };
+  const tabToMilkatPrakar = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab' || e.shiftKey || !milkatPrakarRef.current) return;
+    const target = milkatPrakarRef.current.querySelector<HTMLInputElement>('input[name="milkatPrakar"]:checked')
+      || milkatPrakarRef.current.querySelector<HTMLInputElement>('input[name="milkatPrakar"]');
+    if (target) { e.preventDefault(); target.focus(); }
+  };
 
   // Soft duplicate detection — matches found on last save attempt (shows a warning banner)
   const [duplicates, setDuplicates] = useState<DuplicateMatch[]>([]);
@@ -132,6 +161,7 @@ const NodniForm = () => {
     bhogwatdharNav: '',
     pattaNagarLayout: '',
     kaymchaPatta: '',
+    jatTapsil: '',
     purvesh: '',
     paschimes: '',
     uttares: '',
@@ -251,8 +281,13 @@ const NodniForm = () => {
           const savedTaxes: Array<{ tax_id: number; tax_rate: number }> =
             editApiDataRef.current?.other_tax_calculation ?? [];
 
+          // tax id क्रमाने (1 वीज, 2 आरोग्य, 3 सफाई, 4 सामान्य पाणी, 5 विशेष पाणी, 6 इतर);
+          // नाव नसलेले (master मधून deleted) कर वगळा
           setOtherTaxes(
-            response.data.map(item => {
+            [...response.data]
+              .filter(item => !!item.tax_name)
+              .sort((a, b) => Number(a.tax_id) - Number(b.tax_id))
+              .map(item => {
               const match = savedTaxes.find(s => s.tax_id === item.tax_id);
               return {
                 tax_id: item.tax_id,
@@ -318,11 +353,11 @@ const NodniForm = () => {
     }
 
     // पाण्याची व्यवस्था -> auto-(de)select water tax checkboxes in इतर कर गणना:
-    //   हातपंप / विहीर / सार्वजनिक नळ -> सामान्य पाणी कर ✓ , विशेष पाणी कर ✗
+    //   हातपंप/बोर / विहीर / सार्वजनिक नळ -> सामान्य पाणी कर ✓ , विशेष पाणी कर ✗
     //   घरी नळ                        -> विशेष पाणी कर ✓ , सामान्य पाणी कर ✗
     //   नाही                          -> both ✗
     if (name === 'panyachiVyavasta') {
-      const wantSamanya = ['हातपंप', 'विहीर', 'सार्वजनिक नळ'].includes(value);
+      const wantSamanya = ['हातपंप/बोर', 'हातपंप', 'विहीर', 'सार्वजनिक नळ'].includes(value);
       const wantVishesh = value === 'घरी नळ';
       setOtherTaxes(prev => prev.map(t => {
         if (t.tax_name.includes('सामान्य पाणी')) return { ...t, selected: wantSamanya };
@@ -565,6 +600,7 @@ const NodniForm = () => {
       bhogavat_darache_nav: formData.bhogwatdharNav,
       patta_nagar_layout_society: formData.pattaNagarLayout,
       kayamcha_patta: formData.kaymchaPatta,
+      jat_tapsil: formData.jatTapsil,
       // Boundaries
       purv: formData.purvesh,
       paschim: formData.paschimes,
@@ -735,11 +771,13 @@ const NodniForm = () => {
       bhogwatdharNav: str(data.bhogavat_darache_nav),
       pattaNagarLayout: str(data.patta_nagar_layout_society),
       kaymchaPatta: str(data.kayamcha_patta),
+      jatTapsil: str(data.jat_tapsil),
       purvesh: str(data.purv),
       paschimes: str(data.paschim),
       uttares: str(data.uttar),
       dakshines: str(data.dakshin),
-      panyachiVyavasta: str(data.pinyacha_panyachi_vyavastha),
+      // जुन्या नोंदीत 'हातपंप' असल्यास नवीन पर्याय 'हातपंप/बोर' निवडलेला दिसावा
+      panyachiVyavasta: str(data.pinyacha_panyachi_vyavastha) === 'हातपंप' ? 'हातपंप/बोर' : str(data.pinyacha_panyachi_vyavastha),
       souchalay: str(data.ghari_souychalaya),
       vanijyaPrakar: str(data.vanijya_prakar),
       milkatPrakar: str(data.milkat_prakar),
@@ -857,6 +895,7 @@ const NodniForm = () => {
     reader.onloadend = () => setNodniImagePreview(reader.result as string);
     reader.readAsDataURL(file);
     setNodniImageFile(file);
+    focusFormSave();
   };
 
   const removeNodniImage = () => {
@@ -1075,6 +1114,7 @@ const NodniForm = () => {
       bhogwatdharNav: '',
       pattaNagarLayout: '',
       kaymchaPatta: '',
+    jatTapsil: '',
       purvesh: '',
       paschimes: '',
       uttares: '',
@@ -1549,17 +1589,32 @@ const NodniForm = () => {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                  कायमचा पत्ता (Permanent Address)
-                </label>
-                <MarathiInput
-                  name="kaymchaPatta"
-                  value={formData.kaymchaPatta}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                  placeholder="Enter Permanent Address"
-                />
+              {/* कायमचा पत्ता (अर्धा) + जात तपशील */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                    कायमचा पत्ता (Permanent Address)
+                  </label>
+                  <MarathiInput
+                    name="kaymchaPatta"
+                    value={formData.kaymchaPatta}
+                    onChange={handleInputChange}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                    placeholder="Enter Permanent Address"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                    जात तपशील (Caste)
+                  </label>
+                  <MarathiInput
+                    name="jatTapsil"
+                    value={formData.jatTapsil}
+                    onChange={handleInputChange}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                    placeholder="जात तपशील"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -1731,7 +1786,7 @@ const NodniForm = () => {
                   पिण्याच्या पाण्याची व्यवस्था (Water Supply)
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-                  {['हातपंप', 'विहीर', 'सार्वजनिक नळ', 'घरी नळ', 'नाही'].map((option) => (
+                  {['हातपंप/बोर', 'विहीर', 'सार्वजनिक नळ', 'घरी नळ', 'नाही'].map((option) => (
                     <label key={option} className="flex items-center space-x-2 cursor-pointer">
                       <input
                         type="radio"
@@ -1757,6 +1812,7 @@ const NodniForm = () => {
                     <input
                       type="radio"
                       name="souchalay"
+                      onKeyDown={tabToMilkatPrakar}
                       value="होय"
                       checked={formData.souchalay === 'होय'}
                       onChange={handleInputChange}
@@ -1768,6 +1824,7 @@ const NodniForm = () => {
                     <input
                       type="radio"
                       name="souchalay"
+                      onKeyDown={tabToMilkatPrakar}
                       value="नाही"
                       checked={formData.souchalay === 'नाही'}
                       onChange={handleInputChange}
@@ -1827,12 +1884,14 @@ const NodniForm = () => {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   मिळकत प्रकार (Property Type)
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div ref={milkatPrakarRef} className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {['अधिकृत', 'इमलाकर', 'घरकुल', 'घर कर लावायचे'].map((option) => (
-                    <label key={option} className="flex items-center space-x-2 cursor-pointer">
+                    <label key={option} className="flex items-center space-x-2 cursor-pointer"
+                      onClick={(e) => { if (e.detail > 0) focusLambi(); }}>
                       <input
                         type="radio"
                         name="milkatPrakar"
+                        onKeyDown={tabToLambi}
                         value={option}
                         checked={formData.milkatPrakar === option}
                         onChange={handleInputChange}
@@ -1988,6 +2047,7 @@ const NodniForm = () => {
                   </label>
                   <input
                     type="text"
+                    ref={lambiRef}
                     name="lambi"
                     value={formData.lambi}
                     onChange={handleInputChange}
@@ -2110,7 +2170,7 @@ const NodniForm = () => {
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 pb-2 border-b border-gray-200 dark:border-gray-700">
                   इतर कर गणना (Other Tax Calculation)
                 </h3>
-                <div className="overflow-x-auto">
+                <div ref={otherTaxRef} className="overflow-x-auto">
                   <table className="min-w-full">
                     <thead>
                       <tr className="border-b border-gray-200 dark:border-gray-700">
@@ -2146,6 +2206,10 @@ const NodniForm = () => {
                                 type="checkbox"
                                 checked={tax.selected}
                                 onChange={() => handleOtherTaxCheckbox(index)}
+                                // Space = browser default toggle; Enter पण toggle करतो (form submit होत नाही)
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') { e.preventDefault(); handleOtherTaxCheckbox(index); }
+                                }}
                                 className="w-4 h-4 text-primary-600 bg-gray-100 border-gray-300 rounded focus:ring-primary-500 dark:focus:ring-primary-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
                               />
                             </td>
@@ -2193,6 +2257,10 @@ const NodniForm = () => {
                       type="text"
                       value={propertyTax.urvaritKhaliJaga}
                       onChange={(e) => handlePropertyTaxChange('urvaritKhaliJaga', e.target.value)}
+                      onKeyDown={(e) => {
+                        const ta = magahunWrapRef.current?.querySelector<HTMLTextAreaElement>('textarea');
+                        if (e.key === 'Tab' && !e.shiftKey && ta) { e.preventDefault(); ta.focus(); }
+                      }}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                       placeholder="Enter value"
                     />
@@ -2355,8 +2423,17 @@ const NodniForm = () => {
               </div>
             </div>
 
-            {/* Row 2: Full width textarea */}
-            <div className="mb-4">
+            {/* Row 2: Full width textarea — Tab → इमेज निवडा */}
+            <div
+              className="mb-4"
+              ref={magahunWrapRef}
+              onKeyDown={(e) => {
+                if (e.key === 'Tab' && !e.shiftKey && (e.target as HTMLElement).tagName === 'TEXTAREA' && imagePickRef.current) {
+                  e.preventDefault();
+                  imagePickRef.current.focus();
+                }
+              }}
+            >
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                 मागेहून घट किंवा बदल झालेल्या बाबतीत आदेशाचा उल्लेख धरून शेरे
               </label>
@@ -2387,8 +2464,15 @@ const NodniForm = () => {
                   id="nodni-image-upload"
                 />
                 <label
+                  ref={imagePickRef}
                   htmlFor="nodni-image-upload"
-                  className="flex items-center gap-2 px-4 py-2 bg-[rgb(106,115,55)] text-white rounded-lg hover:bg-[rgb(86,95,35)] transition-colors cursor-pointer font-medium"
+                  tabIndex={0}
+                  role="button"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nodniImageInputRef.current?.click(); }
+                    else if (e.key === 'Tab' && !e.shiftKey && formSaveBtnRef.current) { e.preventDefault(); formSaveBtnRef.current.focus(); }
+                  }}
+                  className="flex items-center gap-2 px-4 py-2 bg-[rgb(106,115,55)] text-white rounded-lg hover:bg-[rgb(86,95,35)] transition-colors cursor-pointer font-medium focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                 >
                   <Upload className="w-5 h-5" />
                   इमेज निवडा (Choose Image)
@@ -2433,6 +2517,7 @@ const NodniForm = () => {
           {/* Form Actions */}
           <div className="flex justify-center gap-4">
             <button
+                ref={formSaveBtnRef}
                 type="submit"
                 disabled={dupChecking}
                 className="px-8 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors font-medium disabled:opacity-60"
@@ -2478,6 +2563,7 @@ const NodniForm = () => {
         onClose={() => {
           setIsManoryachModalOpen(false);
           setEditingManoryachIndex(null);
+          focusOtherTax();
         }}
         onSave={handleManoryachSave}
         initialData={editingManoryachIndex !== null ? manoryachRecords[editingManoryachIndex] : undefined}

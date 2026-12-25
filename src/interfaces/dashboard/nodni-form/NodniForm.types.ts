@@ -14,6 +14,7 @@ export interface NodniFormData {
   bhogwatdharNav: string;
   pattaNagarLayout: string;
   kaymchaPatta: string;
+  jatTapsil: string;
   purvesh: string;
   paschimes: string;
   uttares: string;

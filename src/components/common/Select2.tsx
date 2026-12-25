@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { ChevronDown, X, Search } from 'lucide-react';
+import { useMarathiSearch } from '../../hooks/useMarathiSearch';
 
 export interface Select2Option {
   value: string | number;
@@ -68,9 +69,9 @@ const Select2 = ({
     }
   }, [isOpen, searchable]);
 
-  const filteredOptions = options.filter((option) =>
-    option.label.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // English typing also finds Marathi options (malmatta → मालमत्ता)
+  const matchesSearch = useMarathiSearch(searchTerm);
+  const filteredOptions = options.filter((option) => matchesSearch(option.label));
 
   const selectedOptions = multiple
     ? options.filter((opt) => (value as (string | number)[])?.includes(opt.value))

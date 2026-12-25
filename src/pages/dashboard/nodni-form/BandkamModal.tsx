@@ -1,11 +1,19 @@
 import { useState, useEffect, useRef } from 'react';
 import Modal from '../../../components/common/Modal';
 import { sqftToSqm, bandkamBhandvali, bandkamKar } from '../../../utils/karCalc';
-import { Select2, MarathiInput, type Select2Option } from '../../../components/common';
+import { SimpleSelect, MarathiInput, type Select2Option } from '../../../components/common';
 import type { BandkamData, BandkamModalProps } from '../../../interfaces/dashboard/nodni-form/BandkamModal.types';
 import { authService, commonDdlService } from '../../../services';
 
 const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProps) => {
+  // modal उघडल्यावर आणि प्रत्येक जतन केल्यावर cursor थेट पहिल्या field 'मालमत्तेचे प्रकार' वर
+  const prakarWrapRef = useRef<HTMLDivElement>(null);
+  const focusFirstField = () => prakarWrapRef.current?.querySelector<HTMLSelectElement>('select')?.focus();
+  useEffect(() => {
+    if (!isOpen) return;
+    const t = setTimeout(focusFirstField, 100);
+    return () => clearTimeout(t);
+  }, [isOpen]);
   // Tab flow (जुन्या software प्रमाणे): पूर्व-पश्चिम → उत्तर-दक्षिण → एकूण चौ.फूट → वयोमान → जतन करा
   const udRef = useRef<HTMLInputElement>(null);
   const ekunRef = useRef<HTMLInputElement>(null);
@@ -267,7 +275,8 @@ const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProp
       imaraticheVarshikMulya: '',
       aakraniDar: '',
     });
-    // Don't close modal - keep it open for continuous entry
+    // Don't close modal - keep it open for continuous entry; next entry starts at the first field
+    setTimeout(focusFirstField, 0);
   };
 
   const handleCancel = () => {
@@ -320,8 +329,8 @@ const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProp
       <div className="space-y-4">
         {/* Row 1 - 4 Fields */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div>
-            <Select2
+          <div ref={prakarWrapRef}>
+            <SimpleSelect
               options={malmattechePrakarOptions}
               value={formData.malmattechePrakar}
               onChange={handleMalmattechePrakarChange}
@@ -333,7 +342,7 @@ const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProp
           </div>
 
           <div>
-            <Select2
+            <SimpleSelect
               options={malmattecheVarnanOptions}
               value={formData.malmattecheVarnan}
               onChange={handleMalmattecheVarnanChange}
@@ -358,7 +367,7 @@ const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProp
           </div>
 
           <div>
-            <Select2
+            <SimpleSelect
               options={bandkamMajlaOptions}
               value={formData.bandkamMajla}
               onChange={handleBandkamMajlaChange}

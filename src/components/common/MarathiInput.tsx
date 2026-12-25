@@ -159,6 +159,8 @@ const MarathiInput = ({
         if (el) { el.focus(); el.setSelectionRange(caret, caret); }
       });
     } else if (e.key === 'Escape') {
+      // first Esc closes only the suggestion list (modal stays open)
+      e.preventDefault();
       closeSuggestions();
     } else if (/^[1-9]$/.test(e.key)) {
       const idx = Number(e.key) - 1;
