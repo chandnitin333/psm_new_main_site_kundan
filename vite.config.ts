@@ -64,7 +64,12 @@ export default defineConfig({
         runtimeCaching: [
           {
             // cache GET API responses with network-first (fresh when online, fallback offline)
-            urlPattern: ({ url }) => url.pathname.startsWith('/api'),
+            // app-lock + auth are never served from cache: a stale cached "lock ON" (slow
+            // network → fallback) locked users who had turned the lock off.
+            urlPattern: ({ url }) =>
+              url.pathname.startsWith('/api') &&
+              !url.pathname.startsWith('/api/main/app-lock') &&
+              !url.pathname.startsWith('/api/auth'),
             handler: 'NetworkFirst',
             options: {
               cacheName: 'api-cache',

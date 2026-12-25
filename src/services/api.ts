@@ -76,6 +76,67 @@ const buildUrl = (endpoint: string): string => {
   return `${baseUrl}${path}`;
 };
 
+/* ---------- Session refresh ----------
+   The access token expires after ~1 hour (counted from login, not from activity).
+   On a 401 the client silently swaps the refresh token for a new pair and retries the
+   request once — so a user who keeps working is never logged out. Every refresh also
+   renews the refresh token, so the session only ends after a long idle period (refresh
+   token expired) → then the user goes straight to the login page. A network problem
+   never logs anyone out. */
+const AUTH_PATH = /^\/?auth\//;
+type RefreshResult = 'ok' | 'expired' | 'offline';
+let refreshInFlight: Promise<RefreshResult> | null = null;
+
+const refreshSession = (): Promise<RefreshResult> => {
+  if (refreshInFlight) return refreshInFlight; // many parallel 401s → one refresh
+  refreshInFlight = (async (): Promise<RefreshResult> => {
+    const rt = localStorage.getItem('refreshToken');
+    if (!rt) return 'expired';
+    try {
+      const res = await fetchWithTimeout(buildUrl('/auth/refresh'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: rt }),
+      });
+      const body = (await res.json().catch(() => null)) as ApiResponse<{ access_token?: string; refresh_token?: string }> | null;
+      if (res.ok && body?.success && body.data?.access_token) {
+        localStorage.setItem('accessToken', body.data.access_token);
+        if (body.data.refresh_token) localStorage.setItem('refreshToken', body.data.refresh_token);
+        return 'ok';
+      }
+      // another tab may have refreshed (and rotated the refresh token) meanwhile
+      if (localStorage.getItem('refreshToken') !== rt) return 'ok';
+      return res.status >= 500 ? 'offline' : 'expired';
+    } catch {
+      return 'offline';
+    }
+  })().finally(() => { refreshInFlight = null; });
+  return refreshInFlight;
+};
+
+const SESSION_KEYS = ['accessToken', 'refreshToken', 'user', 'userRole', 'isAuthenticated', 'activeGp', 'psm_applock_locked', 'psm_force_pwd'];
+let sessionEnding = false;
+/** Session is really over (refresh token expired / revoked) → clear it and open login. */
+const endSession = () => {
+  if (sessionEnding) return;
+  sessionEnding = true;
+  SESSION_KEYS.forEach((k) => localStorage.removeItem(k));
+  if (!window.location.pathname.startsWith('/login')) window.location.href = '/login';
+};
+
+/** fetch with auth headers; on 401 refresh the session once and retry the request */
+const authedFetch = async (endpoint: string, init: () => RequestConfig): Promise<Response> => {
+  const tokenUsed = localStorage.getItem('accessToken');
+  const res = await fetchWithTimeout(buildUrl(endpoint), init());
+  if (res.status !== 401 || !tokenUsed || AUTH_PATH.test(endpoint)) return res;
+  // another tab may already have a fresh token
+  if (localStorage.getItem('accessToken') !== tokenUsed) return fetchWithTimeout(buildUrl(endpoint), init());
+  const r = await refreshSession();
+  if (r === 'ok') return fetchWithTimeout(buildUrl(endpoint), init());
+  if (r === 'expired') endSession();
+  return res;
+};
+
 /**
  * Handle API response
  */
@@ -145,7 +206,7 @@ export const api = {
    */
   get: async <T>(endpoint: string, options?: RequestConfig): Promise<ApiResponse<T>> => {
     try {
-      const response = await fetchWithTimeout(buildUrl(endpoint), {
+      const response = await authedFetch(endpoint, () => ({
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -153,7 +214,7 @@ export const api = {
           ...options?.headers,
         },
         ...options,
-      });
+      }));
       return handleResponse<T>(response);
     } catch (error) {
       throw handleError(error);
@@ -169,7 +230,7 @@ export const api = {
     options?: RequestConfig
   ): Promise<ApiResponse<T>> => {
     try {
-      const response = await fetchWithTimeout(buildUrl(endpoint), {
+      const response = await authedFetch(endpoint, () => ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -178,7 +239,7 @@ export const api = {
         },
         body: body ? JSON.stringify(body) : undefined,
         ...options,
-      });
+      }));
       return handleResponse<T>(response);
     } catch (error) {
       throw handleError(error);
@@ -194,7 +255,7 @@ export const api = {
     options?: RequestConfig
   ): Promise<ApiResponse<T>> => {
     try {
-      const response = await fetchWithTimeout(buildUrl(endpoint), {
+      const response = await authedFetch(endpoint, () => ({
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -203,7 +264,7 @@ export const api = {
         },
         body: body ? JSON.stringify(body) : undefined,
         ...options,
-      });
+      }));
       return handleResponse<T>(response);
     } catch (error) {
       throw handleError(error);
@@ -219,7 +280,7 @@ export const api = {
     options?: RequestConfig
   ): Promise<ApiResponse<T>> => {
     try {
-      const response = await fetchWithTimeout(buildUrl(endpoint), {
+      const response = await authedFetch(endpoint, () => ({
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -228,7 +289,7 @@ export const api = {
         },
         body: body ? JSON.stringify(body) : undefined,
         ...options,
-      });
+      }));
       return handleResponse<T>(response);
     } catch (error) {
       throw handleError(error);
@@ -240,7 +301,7 @@ export const api = {
    */
   delete: async <T>(endpoint: string, options?: RequestConfig): Promise<ApiResponse<T>> => {
     try {
-      const response = await fetchWithTimeout(buildUrl(endpoint), {
+      const response = await authedFetch(endpoint, () => ({
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
@@ -248,7 +309,7 @@ export const api = {
           ...options?.headers,
         },
         ...options,
-      });
+      }));
       return handleResponse<T>(response);
     } catch (error) {
       throw handleError(error);
@@ -264,7 +325,7 @@ export const api = {
     options?: RequestConfig
   ): Promise<ApiResponse<T>> => {
     try {
-      const response = await fetchWithTimeout(buildUrl(endpoint), {
+      const response = await authedFetch(endpoint, () => ({
         method: 'POST',
         headers: {
           ...getAuthHeaders(),
@@ -272,7 +333,7 @@ export const api = {
         },
         body: formData,
         ...options,
-      });
+      }));
       return handleResponse<T>(response);
     } catch (error) {
       throw handleError(error);

@@ -28,9 +28,11 @@ const AppLockSettings = () => {
   const toggleEnabled = async () => {
     if (!s) return;
     const next = !s.is_enabled;
+    // lock can only be turned on after the user has set their OWN PIN (never on default 1234)
+    if (next && s.is_default_pin) { toast.error('आधी खाली स्वतःचा ४ अंकी PIN सेट करा, मग अ‍ॅप लॉक सुरू करा'); return; }
     setS({ ...s, is_enabled: next });
     try { await appLockService.toggle(next); notifyChanged(); toast.success(next ? 'अ‍ॅप लॉक सुरू' : 'अ‍ॅप लॉक बंद'); }
-    catch { setS({ ...s, is_enabled: !next }); toast.error('अयशस्वी'); }
+    catch (e) { setS({ ...s, is_enabled: !next }); toast.error((e as { message?: string })?.message || 'अयशस्वी'); }
   };
 
   const changeTimeout = async (mins: number) => {
