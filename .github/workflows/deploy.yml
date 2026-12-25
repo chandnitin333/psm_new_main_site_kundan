@@ -30,6 +30,7 @@ jobs:
         with:
           context: .
           push: true
+          provenance: false
           tags: ${{ env.IMAGE }}:latest
           build-args: |
             VITE_API_BASE_URL=https://apipsm.gramvikas.co.in/api
@@ -45,8 +46,27 @@ jobs:
             # Stop on the first error so a failed pull shows as a FAILED run (was silently 'success').
             set -e
             cd /opt/psm-main
+            # Keep exactly 2 images on the server: the new one (:latest) and the one that
+            # was running until now (:previous) for quick rollback. Re-tagging :previous
+            # leaves the older image untagged, so the prune below deletes it.
+            CUR=$(docker inspect -f '{{.Image}}' $(docker compose ps -q) 2>/dev/null | head -1 || true)
+            if [ -n "$CUR" ]; then docker tag "$CUR" ghcr.io/chandnitin333/psm-main:previous; fi
             # PSM images are pulled with their own ghcr.io login in /opt/psm-docker
             # (root's default docker login belongs to another project and is left untouched).
             DOCKER_CONFIG=/opt/psm-docker docker compose pull
             docker compose up -d
             docker image prune -f
+            # Build cache older than 3 days (does not touch running containers or images in use).
+            docker builder prune -af --filter until=72h
+
+      # Registry cleanup: keep :latest plus the newest 1 older version, delete the rest.
+      # continue-on-error: a cleanup problem must never mark a good deploy as failed.
+      - name: Clean old images on GHCR (keep latest + 1 previous)
+        continue-on-error: true
+        uses: actions/delete-package-versions@v5
+        with:
+          owner: ${{ github.repository_owner }}
+          package-name: psm-main
+          package-type: container
+          min-versions-to-keep: 1
+          delete-only-untagged-versions: 'true'
