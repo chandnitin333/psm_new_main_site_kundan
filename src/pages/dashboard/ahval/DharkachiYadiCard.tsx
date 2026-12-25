@@ -130,7 +130,7 @@ const RecordCard = ({ n, loc, cy, qrUrl, blank = false, variant = 'dharkachi', o
           <Field label="प्लॉट क्र." value={n.plot_number} blank={blank} />
           <Field label="खसरा नं." value={n.khasara_number} blank={blank} />
           <Field label="सर्वे क्र." value={n.survey_number} blank={blank} />
-          <Field label="मिलकत प्रकार" value={n.milkat_prakar} blank={blank} />
+          <Field label="मिळकत प्रकार" value={n.milkat_prakar} blank={blank} />
           <Field label="पाणी व्यवस्था" value={n.pinyacha_panyachi_vyavastha} blank={blank} />
           <Field label="शौचालय" value={n.ghari_souychalaya} blank={blank} />
           <Field label="मोबाईल" value={n.mobile_number} blank={blank} />

@@ -1,10 +1,22 @@
 import { useState, useEffect, useRef } from 'react';
 import Modal from '../../../components/common/Modal';
+import { sqftToSqm, landBhandvali, landKar } from '../../../utils/karCalc';
 import { Select2, MarathiInput, type Select2Option } from '../../../components/common';
 import type { KhulaBhukhandData, KhulaBhukhandModalProps } from '../../../interfaces/dashboard/nodni-form/KhulaBhukhandModal.types';
 import { authService, commonDdlService } from '../../../services';
 
 const KhulaBhukhandModal = ({ isOpen, onClose, onSave, initialData }: KhulaBhukhandModalProps) => {
+  // Tab flow (जुन्या software प्रमाणे): पूर्व-पश्चिम → उत्तर-दक्षिण → एकूण चौ.फूट → जतन करा
+  const udRef = useRef<HTMLInputElement>(null);
+  const ekunRef = useRef<HTMLInputElement>(null);
+  const saveBtnRef = useRef<HTMLButtonElement>(null);
+  const tabTo = (target: React.RefObject<HTMLElement | null>) => (e: React.KeyboardEvent) => {
+    if (e.key === 'Tab' && !e.shiftKey && target.current) {
+      e.preventDefault();
+      target.current.focus();
+    }
+  };
+
   const [formData, setFormData] = useState<KhulaBhukhandData>({
     malmattechePrakar: '',
     malmattecheVarnan: '',
@@ -226,6 +238,7 @@ const KhulaBhukhandModal = ({ isOpen, onClose, onSave, initialData }: KhulaBhukh
       footer={
         <>
           <button
+            ref={saveBtnRef}
             type="button"
             onClick={handleSave}
             className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
@@ -318,6 +331,7 @@ const KhulaBhukhandModal = ({ isOpen, onClose, onSave, initialData }: KhulaBhukh
               name="shetrafalPurabPachimMeter"
               value={formData.shetrafalPurabPachimMeter}
               onChange={handleInputChange}
+              onKeyDown={tabTo(udRef)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               placeholder="Enter Area"
             />
@@ -329,9 +343,11 @@ const KhulaBhukhandModal = ({ isOpen, onClose, onSave, initialData }: KhulaBhukh
             </label>
             <input
               type="number" min="0" step="any"
+              ref={udRef}
               name="shetrafalUttarDakshinFoot"
               value={formData.shetrafalUttarDakshinFoot}
               onChange={handleInputChange}
+              onKeyDown={tabTo(ekunRef)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               placeholder="Enter Area"
             />
@@ -343,9 +359,11 @@ const KhulaBhukhandModal = ({ isOpen, onClose, onSave, initialData }: KhulaBhukh
             </label>
             <input
               type="number" min="0" step="any"
+              ref={ekunRef}
               name="ekunShetrafalChorasFoot"
               value={formData.ekunShetrafalChorasFoot}
               onChange={handleInputChange}
+              onKeyDown={tabTo(saveBtnRef)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               placeholder="Enter or Auto-calculated"
             />
@@ -390,7 +408,7 @@ const KhulaBhukhandModal = ({ isOpen, onClose, onSave, initialData }: KhulaBhukh
               type="text"
               value={
                 formData.ekunShetrafalChorasFoot
-                  ? (Number(formData.ekunShetrafalChorasFoot) * 0.092903).toFixed(2)
+                  ? sqftToSqm(formData.ekunShetrafalChorasFoot).toFixed(2)
                   : ''
               }
               readOnly
@@ -439,11 +457,7 @@ const KhulaBhukhandModal = ({ isOpen, onClose, onSave, initialData }: KhulaBhukh
               value={
                 formData.ekunShetrafalChorasFoot &&
                 formData.jaminicheVarshikMulya
-                  ? (
-                      Number(formData.ekunShetrafalChorasFoot) *
-                      0.092903 *
-                      Number(formData.jaminicheVarshikMulya)
-                    ).toFixed(2)
+                  ? landBhandvali(formData.ekunShetrafalChorasFoot, formData.jaminicheVarshikMulya).toFixed(2)
                   : ''
               }
               readOnly
@@ -462,12 +476,7 @@ const KhulaBhukhandModal = ({ isOpen, onClose, onSave, initialData }: KhulaBhukh
                 formData.ekunShetrafalChorasFoot &&
                 formData.jaminicheVarshikMulya &&
                 formData.aakraniDar
-                  ? (
-                      (Number(formData.ekunShetrafalChorasFoot) *
-                      0.092903 *
-                      Number(formData.jaminicheVarshikMulya) *
-                      Number(formData.aakraniDar)) / 1000
-                    ).toFixed(2)
+                  ? String(landKar(formData.ekunShetrafalChorasFoot, formData.jaminicheVarshikMulya, formData.aakraniDar))
                   : ''
               }
               readOnly

@@ -1,4 +1,5 @@
 import { Edit2, Trash2 } from 'lucide-react';
+import { sqftToSqm, bandkamBhandvali, bandkamKar } from '../../../utils/karCalc';
 import type { BandkamData } from '../../../interfaces/dashboard/nodni-form/BandkamModal.types';
 
 interface BandkamTableProps {
@@ -98,7 +99,7 @@ const BandkamTable = ({ records, onEdit, onDelete }: BandkamTableProps) => {
                 </td>
                 <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
                   {record.ekunShetrafalChorasFoot
-                    ? (Number(record.ekunShetrafalChorasFoot) * 0.092903).toFixed(2)
+                    ? sqftToSqm(record.ekunShetrafalChorasFoot).toFixed(2)
                     : '-'}
                 </td>
                 <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
@@ -121,12 +122,12 @@ const BandkamTable = ({ records, onEdit, onDelete }: BandkamTableProps) => {
                 </td>
                 <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
                   {record.ekunShetrafalChorasFoot && record.imaraticheVarshikMulya && record.bharank
-                    ? (Number(record.ekunShetrafalChorasFoot) * 0.092903 * Number(record.imaraticheVarshikMulya) * Number(record.bharank)).toFixed(2)
+                    ? bandkamBhandvali(record.ekunShetrafalChorasFoot, record.imaraticheVarshikMulya, record.ghasaraDar, record.bharank).toFixed(2)
                     : '-'}
                 </td>
                 <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
                   {record.ekunShetrafalChorasFoot && record.imaraticheVarshikMulya && record.bharank && record.aakraniDar
-                    ? ((Number(record.ekunShetrafalChorasFoot) * 0.092903 * Number(record.imaraticheVarshikMulya) * Number(record.bharank) * Number(record.aakraniDar)) / 1000).toFixed(2)
+                    ? String(bandkamKar(record.ekunShetrafalChorasFoot, record.imaraticheVarshikMulya, record.ghasaraDar, record.bharank, record.aakraniDar))
                     : '-'}
                 </td>
                 <td className="px-4 py-3 text-sm">
@@ -178,7 +179,7 @@ const BandkamTable = ({ records, onEdit, onDelete }: BandkamTableProps) => {
               <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
                 {records.reduce((sum, record) =>
                   sum + (record.ekunShetrafalChorasFoot
-                    ? Number(record.ekunShetrafalChorasFoot) * 0.092903
+                    ? sqftToSqm(record.ekunShetrafalChorasFoot)
                     : 0), 0
                 ).toFixed(2)}
               </td>
@@ -216,7 +217,7 @@ const BandkamTable = ({ records, onEdit, onDelete }: BandkamTableProps) => {
               <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
                 {records.reduce((sum, record) =>
                   sum + (record.ekunShetrafalChorasFoot && record.imaraticheVarshikMulya && record.bharank
-                    ? Number(record.ekunShetrafalChorasFoot) * 0.092903 * Number(record.imaraticheVarshikMulya) * Number(record.bharank)
+                    ? bandkamBhandvali(record.ekunShetrafalChorasFoot, record.imaraticheVarshikMulya, record.ghasaraDar, record.bharank)
                     : 0), 0
                 ).toFixed(2)}
               </td>
@@ -224,7 +225,7 @@ const BandkamTable = ({ records, onEdit, onDelete }: BandkamTableProps) => {
               <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
                 {records.reduce((sum, record) =>
                   sum + (record.ekunShetrafalChorasFoot && record.imaraticheVarshikMulya && record.bharank && record.aakraniDar
-                    ? (Number(record.ekunShetrafalChorasFoot) * 0.092903 * Number(record.imaraticheVarshikMulya) * Number(record.bharank) * Number(record.aakraniDar)) / 1000
+                    ? bandkamKar(record.ekunShetrafalChorasFoot, record.imaraticheVarshikMulya, record.ghasaraDar, record.bharank, record.aakraniDar)
                     : 0), 0
                 ).toFixed(2)}
               </td>

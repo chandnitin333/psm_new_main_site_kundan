@@ -18,6 +18,7 @@ import type { DuplicateMatch } from '../../../services/nodniService';
 import { MarathiInput } from '../../../components/common';
 import { downloadNodniTemplate, parseNodniFile, downloadFailedNodni, type FailedRow } from '../../../utils/nodniBulkTemplate';
 import { can } from '../../../utils/permissions';
+import { ekunSqft, sqftToSqm, landBhandvali, bandkamBhandvali, karFromBhandvali } from '../../../utils/karCalc';
 
 interface TaxItem {
   tax_id: number;
@@ -287,13 +288,13 @@ const NodniForm = () => {
       const rundi = parseFloat(name === 'rundi' ? value : formData.rundi) || 0;
       const chorasFoot = lambi * rundi;
       updated.shetrafalChorasFoot = chorasFoot ? chorasFoot.toFixed(2) : '';
-      updated.shetrafalChorasMeter = chorasFoot ? (chorasFoot * 0.092903).toFixed(2) : '';
+      updated.shetrafalChorasMeter = chorasFoot ? sqftToSqm(chorasFoot).toFixed(2) : '';
     }
 
     // Auto-calculate choras meter when choras foot is manually changed
     if (name === 'shetrafalChorasFoot') {
       const chorasFoot = parseFloat(value) || 0;
-      updated.shetrafalChorasMeter = chorasFoot ? (chorasFoot * 0.092903).toFixed(2) : '';
+      updated.shetrafalChorasMeter = chorasFoot ? sqftToSqm(chorasFoot).toFixed(2) : '';
     }
 
     // शासकीय / सामाजिक-धार्मिक इमारत / सेवा निवृत्त अधिकारी:
@@ -386,106 +387,67 @@ const NodniForm = () => {
     setTaxPayable(updatedTaxPayable);
   };
 
-  // Auto-fill Property Tax & Tax Payable when khulaBhukhandRecords change
+  // Auto-fill Property Tax & Tax Payable from ALL rows (खाली जागा + बांधकाम + मनोरा) in one
+  // pass, using the shared formula (utils/karCalc). Earlier there were two effects that each
+  // read the other's previous total, and the खाली जागा one skipped when its list became
+  // empty — so totals (एकूण गृहकर व भूमिकर) could keep stale values.
   useEffect(() => {
-    if (khulaBhukhandRecords.length === 0) return;
+    if (khulaBhukhandRecords.length === 0 && bandkamRecords.length === 0 && manoryachRecords.length === 0) return;
 
-    // Sum values from all khula bhukhand records
-    const totalSqFeet = khulaBhukhandRecords.reduce(
-      (sum, r) => sum + (Number(r.ekunShetrafalChorasFoot) || 0), 0
-    );
-    const totalCapitalValue = khulaBhukhandRecords.reduce(
-      (sum, r) => sum + (r.ekunShetrafalChorasFoot && r.jaminicheVarshikMulya
-        ? Number(r.ekunShetrafalChorasFoot) * 0.092903 * Number(r.jaminicheVarshikMulya)
-        : 0), 0
-    );
-    const totalTaxAssessment = khulaBhukhandRecords.reduce(
-      (sum, r) => sum + (r.ekunShetrafalChorasFoot && r.jaminicheVarshikMulya && r.aakraniDar
-        ? (Number(r.ekunShetrafalChorasFoot) * 0.092903 * Number(r.jaminicheVarshikMulya) * Number(r.aakraniDar)) / 1000
-        : 0), 0
-    );
+    // खाली जागा
+    let landSqFeet = 0, landCapital = 0, landTax = 0;
+    for (const r of khulaBhukhandRecords) {
+      const sqft = ekunSqft(r.ekunShetrafalChorasFoot, r.shetrafalPurabPachimMeter, r.shetrafalUttarDakshinFoot);
+      const bh = landBhandvali(sqft, r.jaminicheVarshikMulya);
+      landSqFeet += sqft;
+      landCapital += bh;
+      landTax += karFromBhandvali(bh, r.aakraniDar);
+    }
 
-    setPropertyTax(prev => {
-      const ekunBhandavliMulya = totalCapitalValue + (parseFloat(prev.imaraticheBhandavliMulya) || 0);
-      const gruhkarVBhumikar = totalTaxAssessment + (parseFloat(prev.imaraticheKarAakarani) || 0);
+    // बांधकाम
+    let buildingCapital = 0, buildingTax = 0;
+    for (const r of bandkamRecords) {
+      const sqft = ekunSqft(r.ekunShetrafalChorasFoot, r.shetrafalPurvPachimFoot, r.shetrafalUttarDakshinFoot);
+      const bh = bandkamBhandvali(sqft, r.imaraticheVarshikMulya, r.ghasaraDar, r.bharank);
+      buildingCapital += bh;
+      buildingTax += karFromBhandvali(bh, r.aakraniDar);
+    }
 
-      // Also update Tax Payable
-      setTaxPayable(prevTax => {
-        const totalOtherTax = otherTaxes
-          .filter(t => t.selected)
-          .reduce((sum, t) => sum + (parseFloat(t.rate) || 0), 0);
-        const chaluKar = gruhkarVBhumikar + totalOtherTax;
-        return {
-          ...prevTax,
-          gruhkarVBhumikarPayable: gruhkarVBhumikar.toFixed(2),
-          chaluKar: chaluKar.toFixed(2),
-          ekunKarBharna: chaluKar.toFixed(2),
-        };
-      });
-
-      return {
-        ...prev,
-        urvaritKhaliJaga: totalSqFeet.toFixed(2),
-        jaminicheBhandavliMulya: totalCapitalValue.toFixed(2),
-        khulaBhukhandAakarani: totalTaxAssessment.toFixed(2),
-        ekunBhandavliMulya: ekunBhandavliMulya.toFixed(2),
-        gruhkarVBhumikar: gruhkarVBhumikar.toFixed(2),
-      };
-    });
-  }, [khulaBhukhandRecords]);
-
-  // Auto-fill Property Tax & Tax Payable when bandkamRecords or manoryachRecords change
-  useEffect(() => {
-    if (bandkamRecords.length === 0 && manoryachRecords.length === 0) return;
-
-    // Sum Building Capital Value from all bandkam records
-    const totalBuildingCapitalValue = bandkamRecords.reduce(
-      (sum, r) => sum + (r.ekunShetrafalChorasFoot && r.imaraticheVarshikMulya && r.bharank
-        ? Number(r.ekunShetrafalChorasFoot) * 0.092903 * Number(r.imaraticheVarshikMulya) * Number(r.bharank)
-        : 0), 0
-    );
-    // Sum Tax Assessment from all bandkam records — घसारा (depreciation) applied: × (1 − घसारा%/100)
-    const totalBuildingTaxAssessment = bandkamRecords.reduce(
-      (sum, r) => sum + (r.ekunShetrafalChorasFoot && r.imaraticheVarshikMulya && r.bharank && r.aakraniDar
-        ? (Number(r.ekunShetrafalChorasFoot) * 0.092903 * Number(r.imaraticheVarshikMulya) * Number(r.bharank) * (1 - (Number(r.ghasaraDar) || 0) / 100) * Number(r.aakraniDar)) / 1000
-        : 0), 0
-    );
-    // Sum Tax Assessment from all manoryach records
-    const totalManoryachTaxAssessment = manoryachRecords.reduce(
+    // मनोरा (formula unchanged)
+    const manoryaTax = manoryachRecords.reduce(
       (sum, r) => sum + (r.ekunShetrafalChorasFoot && r.aakraniDar
         ? Number(r.ekunShetrafalChorasFoot) * Number(r.aakraniDar) * (Number(r.majla) || 1)
         : 0), 0
     );
 
-    const totalKarAakarani = totalBuildingTaxAssessment + totalManoryachTaxAssessment;
+    const imaratKar = buildingTax + manoryaTax;
+    const ekunBhandavliMulya = landCapital + buildingCapital;
+    const gruhkarVBhumikar = landTax + imaratKar;
 
-    setPropertyTax(prev => {
-      const ekunBhandavliMulya = (parseFloat(prev.jaminicheBhandavliMulya) || 0) + totalBuildingCapitalValue;
-      const gruhkarVBhumikar = (parseFloat(prev.khulaBhukhandAakarani) || 0) + totalKarAakarani;
+    setPropertyTax(prev => ({
+      ...prev,
+      urvaritKhaliJaga: khulaBhukhandRecords.length ? landSqFeet.toFixed(2) : prev.urvaritKhaliJaga,
+      jaminicheBhandavliMulya: landCapital.toFixed(2),
+      khulaBhukhandAakarani: landTax.toFixed(2),
+      imaraticheBhandavliMulya: buildingCapital.toFixed(2),
+      imaraticheKarAakarani: imaratKar.toFixed(2),
+      ekunBhandavliMulya: ekunBhandavliMulya.toFixed(2),
+      gruhkarVBhumikar: gruhkarVBhumikar.toFixed(2),
+    }));
 
-      // Also update Tax Payable
-      setTaxPayable(prevTax => {
-        const totalOtherTax = otherTaxes
-          .filter(t => t.selected)
-          .reduce((sum, t) => sum + (parseFloat(t.rate) || 0), 0);
-        const chaluKar = gruhkarVBhumikar + totalOtherTax;
-        return {
-          ...prevTax,
-          gruhkarVBhumikarPayable: gruhkarVBhumikar.toFixed(2),
-          chaluKar: chaluKar.toFixed(2),
-          ekunKarBharna: chaluKar.toFixed(2),
-        };
-      });
-
+    setTaxPayable(prevTax => {
+      const totalOtherTax = otherTaxes
+        .filter(t => t.selected)
+        .reduce((sum, t) => sum + (parseFloat(t.rate) || 0), 0);
+      const chaluKar = gruhkarVBhumikar + totalOtherTax;
       return {
-        ...prev,
-        imaraticheBhandavliMulya: totalBuildingCapitalValue.toFixed(2),
-        imaraticheKarAakarani: totalKarAakarani.toFixed(2),
-        ekunBhandavliMulya: ekunBhandavliMulya.toFixed(2),
-        gruhkarVBhumikar: gruhkarVBhumikar.toFixed(2),
+        ...prevTax,
+        gruhkarVBhumikarPayable: gruhkarVBhumikar.toFixed(2),
+        chaluKar: chaluKar.toFixed(2),
+        ekunKarBharna: chaluKar.toFixed(2),
       };
     });
-  }, [bandkamRecords, manoryachRecords]);
+  }, [khulaBhukhandRecords, bandkamRecords, manoryachRecords]);
 
   // Auto-update Tax Payable when Other Taxes checkbox selection changes
   useEffect(() => {
@@ -656,12 +618,13 @@ const NodniForm = () => {
     const varshikMulya = Number(record.jaminicheVarshikMulya) || 0;
     const aakraniDar = Number(record.aakraniDar) || 0;
 
-    const ekunChorasFoot = purvPachimFoot * uttarDakshinFoot;
-    // Area in sq-meter is the authoritative basis: 1 sq.ft = 0.092903 sq.m.
-    // (Keep this consistent with the aggregate calc and the backend rate-cascade.)
-    const ekunChorasMeter = ekunChorasFoot * 0.092903;
-    const bhandvaliMulya = ekunChorasMeter * varshikMulya;
-    const karAakarani = (bhandvaliMulya * aakraniDar) / 1000;
+    // Use the एकूण चौ.फूट the user entered; only fall back to पू.प. × उ.द. when it is blank.
+    // (Earlier this ALWAYS recomputed from the sides, so a directly typed total — e.g. 461 —
+    // was saved as 0 and the खाली जागा tax came out 0.)
+    const ekunChorasFoot = ekunSqft(record.ekunShetrafalChorasFoot, purvPachimFoot, uttarDakshinFoot);
+    const ekunChorasMeter = sqftToSqm(ekunChorasFoot);
+    const bhandvaliMulya = landBhandvali(ekunChorasFoot, varshikMulya);
+    const karAakarani = karFromBhandvali(bhandvaliMulya, aakraniDar);
 
     return {
       nodni_id: nodniId,
@@ -694,12 +657,11 @@ const NodniForm = () => {
     const ghasaraDar = Number(record.ghasaraDar) || 0;
     const bharank = Number(record.bharank) || 0;
 
-    const ekunChorasFoot = purvPachimFoot * uttarDakshinFoot;
-    // Authoritative sq-meter area (1 sq.ft = 0.092903 sq.m) — matches the aggregate calc.
-    const ekunChorasMeter = ekunChorasFoot * 0.092903;
-    // भांडवली = क्षेत्रफळ × वार्षिक × भारांक; कर = भांडवली × (1 − घसारा%/100) × आकारणी / 1000
-    const bhandvaliMulya = ekunChorasMeter * varshikMulya * bharank;
-    const karAakarani = (bhandvaliMulya * (1 - ghasaraDar / 100) * aakraniDar) / 1000;
+    const ekunChorasFoot = ekunSqft(record.ekunShetrafalChorasFoot, purvPachimFoot, uttarDakshinFoot);
+    const ekunChorasMeter = sqftToSqm(ekunChorasFoot);
+    // भांडवली = चौ.मी. × वार्षिक × घसारा × भारांक; कर = भांडवली × आकारणी ÷ 1000 (utils/karCalc)
+    const bhandvaliMulya = bandkamBhandvali(ekunChorasFoot, varshikMulya, ghasaraDar, bharank);
+    const karAakarani = karFromBhandvali(bhandvaliMulya, aakraniDar);
 
     return {
       nodni_id: nodniId,
@@ -732,7 +694,7 @@ const NodniForm = () => {
     const uttarDakshinMeter = Number(record.shetrafalUttarDakshinMeter) || 0;
     const aakraniDar = Number(record.aakraniDar) || 0;
 
-    const ekunChorasFoot = purvPachimFoot * uttarDakshinFoot;
+    const ekunChorasFoot = ekunSqft(record.ekunShetrafalChorasFoot, purvPachimFoot, uttarDakshinFoot);
     const ekunChorasMeter = purvPachimMeter * uttarDakshinMeter;
     const karAakarani = (ekunChorasMeter * aakraniDar) / 1000;
 
@@ -942,7 +904,7 @@ const NodniForm = () => {
         if (lambi && rundi) {
           const cf = lambi * rundi;
           next.shetrafalChorasFoot = cf.toFixed(2);
-          next.shetrafalChorasMeter = (cf * 0.092903).toFixed(2);
+          next.shetrafalChorasMeter = sqftToSqm(cf).toFixed(2);
         }
         return next;
       });
@@ -1863,10 +1825,10 @@ const NodniForm = () => {
               {/* Property Type */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  मिलकत प्रकार (Property Type)
+                  मिळकत प्रकार (Property Type)
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {['अधिकृत', 'इमलाकार', 'घरकुल', 'घर कर लावायचे'].map((option) => (
+                  {['अधिकृत', 'इमलाकर', 'घरकुल', 'घर कर लावायचे'].map((option) => (
                     <label key={option} className="flex items-center space-x-2 cursor-pointer">
                       <input
                         type="radio"
@@ -1887,7 +1849,7 @@ const NodniForm = () => {
               {/* Building/Land Usage */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  इमारत किंवा मोकळी जागा दळण किंवा इतर प्रयोजनासाठी वापरली जाते का?
+                  इमारत किंवा मोकळी जागा दळणवळण किंवा इतर प्रयोजनासाठी वापरली जाते का?
                 </label>
                 <div className="flex gap-6">
                   <label className="flex items-center space-x-2 cursor-pointer">
@@ -1949,7 +1911,7 @@ const NodniForm = () => {
               {/* Military Medal Holder */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  भोगवटदारक (मालक) सरकारशन दलातील शौर्य पदक किंवा सेवा पदक धारकाचा किंवा अवलंबनीचा वापरातील निवासी इमारत (फक्त एक) आहे का?
+                  भोगवटदारक (मालक) सरकार शासन दलातील शौर्य पदक किंवा सेवा पदक धारकाचा किंवा अवलंबनीचा वापरातील निवासी इमारत (फक्त एक) आहे का?
                   (होय असल्यास जिल्हा सैनिक कल्याण अधिकाऱ्याचे प्रमाण पत्र जोडावे)
                 </label>
                 <div className="flex gap-6">
@@ -2396,7 +2358,7 @@ const NodniForm = () => {
             {/* Row 2: Full width textarea */}
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                मागाहून घट किंवा बदल झालेल्या बाबतीत आदेशाचा उल्लेख धरून शेरे
+                मागेहून घट किंवा बदल झालेल्या बाबतीत आदेशाचा उल्लेख धरून शेरे
               </label>
               <MarathiInput
                 multiline

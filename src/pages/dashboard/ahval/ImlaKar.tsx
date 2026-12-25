@@ -116,7 +116,7 @@ const ImlaKar = () => {
       const all = (res.success ? (res.data as AnyRow[]) : []) || [];
       return all.filter((n) => {
         const v = String(n.milkat_prakar ?? '').trim().toLowerCase();
-        return v === 'imlakar' || v === 'इमलाकर';
+        return v === 'imlakar' || v === 'इमलाकर' || v === 'इमलाकार';
       });
     };
     const noData = () => toast.error('या निवडीसाठी माहिती उपलब्ध नाही (No data found)');

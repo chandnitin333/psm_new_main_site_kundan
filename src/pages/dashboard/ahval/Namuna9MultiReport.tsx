@@ -180,7 +180,7 @@ const RecordBlock = ({ n, loc, cy, qrUrl, blank = false }: { n: Row; loc: { dist
           </tr>
           <tr className="font-bold">
             <td className={td}>भोगवटदाराचे नाव</td>
-            <td className={td} colSpan={4}>मिलकत प्रकार</td>
+            <td className={td} colSpan={4}>मिळकत प्रकार</td>
             <td className={td}>एकूण</td>
             <td className={td}>{fv(mSubtotal4)}</td><td className={td}>{fv(subtotal4)}</td><td className={td} /><td className={td} /><td className={td}>{fv(ekSubtotal4)}</td>
             <td className={td}>एकूण</td>

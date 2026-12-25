@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { nodniService } from '../../../services';
 import { getPublicReportData, isPublicReportMode } from '../../../utils/publicReport';
 import { useReportShareUrl } from '../../../hooks/useReportShareUrl';
+import { sqftToSqm, landBhandvali as kcLandBhandvali, bandkamBhandvali as kcBandkamBhandvali, karFromBhandvali } from '../../../utils/karCalc';
 import { fyLabel } from '../../../utils/fyConfig';
 
 /* नमुना ८ नवीन आवृत्ती (multiple) — नमुना ८ नियम ३२(१), one block per property/page.
@@ -15,11 +16,18 @@ const f = (v: unknown) => {
   const num = Number(v);
   return isNaN(num) ? String(v) : Math.round(num).toString();
 };
+// क्षेत्रफळ (चौ.फु./चौ.मी.) व लांबी/रुंदी: दशांश महत्त्वाचे — 2 अंक ठेवा (600 चौ.फु. = 55.74 चौ.मी., 56 नाही)
+const fa = (v: unknown) => {
+  if (v === null || v === undefined || v === '') return '';
+  const num = Number(v);
+  return isNaN(num) ? String(v) : num.toFixed(2);
+};
 
-const sqmOf = (it: Row) => Number(it.ekun_shetrafal_choras_foot || 0) * 0.092903;
-const landBhandvali = (it: Row) => sqmOf(it) * Number(it.jaminiche_varshik_mulya || 0);
-const consBhandvali = (it: Row) =>
-  sqmOf(it) * Number(it.imaratiche_varshik_mulya || 0) * Number(it.bharank || 0);
+const sqmOf = (it: Row) => sqftToSqm(it.ekun_shetrafal_choras_foot);
+const landBhandvali = (it: Row) => kcLandBhandvali(it.ekun_shetrafal_choras_foot, it.jaminiche_varshik_mulya);
+// भांडवली = चौ.मी. × वार्षिक मूल्य × घसारा × भारांक (utils/karCalc)
+  const consBhandvali = (it: Row) =>
+    kcBandkamBhandvali(it.ekun_shetrafal_choras_foot, it.imaratiche_varshik_mulya, it.ghasara_dar, it.bharank);
 const manoraKar = (it: Row) =>
   Number(it.ekun_shetrafal_choras_foot || 0) * Number(it.aakarani_dar || 0) * (Number(it.majla) || 1);
 
@@ -34,9 +42,9 @@ const sumBase = Math.floor(tableW / 6);
 const sumW = [sumBase, sumBase, sumBase, sumBase, sumBase, tableW - sumBase * 5];
 
 const area = (it: Row) => (
-  <>{f(sqmOf(it))}<br />( {f(it.ekun_shetrafal_choras_foot)} चौ,फू )</>
+  <>{fa(sqmOf(it))}<br />( {fa(it.ekun_shetrafal_choras_foot)} चौ,फू )</>
 );
-const dims = (it: Row) => `( लांबी ${f(it.shetrafal_purv_paschim_foot)} x रुंदी ${f(it.shetrafal_uttar_dakshin_foot)} )`;
+const dims = (it: Row) => `( लांबी ${fa(it.shetrafal_purv_paschim_foot)} x रुंदी ${fa(it.shetrafal_uttar_dakshin_foot)} )`;
 
 const RecordBlock = ({ n, loc, cy, qrUrl, blank = false }: { n: Row; loc: { district: string; taluka: string; gramPanchayat: string }; cy: number; qrUrl?: string; blank?: boolean }) => {
   // blank form: value cells रिकामे (0 सुद्धा नको), header dynamic
@@ -68,16 +76,16 @@ const RecordBlock = ({ n, loc, cy, qrUrl, blank = false }: { n: Row; loc: { dist
         <p className="text-sm">सन. {fyLabel(cy)} साठी कर आकारणी नोंदवही (वैयक्तिक असेसमेंट उतारा पाहण्याकरीता)</p>
       </div>
       <div className="flex justify-between text-xs mt-1 mb-1">
+        <span>ग्रामपंचायत :- {loc.gramPanchayat}</span>
+        <span>तालुका :- {loc.taluka}</span>
         <span className="relative">
           {qrUrl && (
-            <span style={{ position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', marginBottom: 2, zIndex: 10 }}>
-              <QRCodeSVG value={qrUrl} size={40} level="M" marginSize={0} />
+            <span style={{ position: 'absolute', bottom: '100%', left: 0, marginBottom: 2, zIndex: 10 }}>
+              <QRCodeSVG value={qrUrl} size={44} level="M" marginSize={0} />
             </span>
           )}
-          ग्रामपंचायत :- {loc.gramPanchayat}
+          जिल्हा :- {loc.district}
         </span>
-        <span>तालुका :- {loc.taluka}</span>
-        <span>जिल्हा :- {loc.district}</span>
         <span>वार्ड नं. {sv(n.ward_kramnak)}</span>
       </div>
 
@@ -151,7 +159,7 @@ const RecordBlock = ({ n, loc, cy, qrUrl, blank = false }: { n: Row; loc: { dist
               <td className={td} />
               <td className={tdv}>{fv(landBhandvali(it))}</td>
               <td className={tdv}>{sv(it.aakarani_dar)}</td>
-              <td className={td}>{fv(landBhandvali(it) * Number(it.aakarani_dar || 0) / 1000)}</td>
+              <td className={td}>{fv(karFromBhandvali(landBhandvali(it), it.aakarani_dar))}</td>
               <td className={td} /><td className={td} /><td className={td} /><td className={td} />
               <td className={td} /><td className={td} /><td className={td} /><td className={td} /><td className={td} />
               <td className={td} />
@@ -172,7 +180,7 @@ const RecordBlock = ({ n, loc, cy, qrUrl, blank = false }: { n: Row; loc: { dist
               <td className={tdv}>{sv(it.bharank)}</td>
               <td className={tdv}>{fv(consBhandvali(it))}</td>
               <td className={tdv}>{sv(it.aakarani_dar)}</td>
-              <td className={td}>{fv(consBhandvali(it) * Number(it.aakarani_dar || 0) / 1000)}</td>
+              <td className={td}>{fv(karFromBhandvali(consBhandvali(it), it.aakarani_dar))}</td>
               <td className={td} /><td className={td} /><td className={td} /><td className={td} />
               <td className={td} /><td className={td} /><td className={td} /><td className={td} /><td className={td} />
               <td className={td} />

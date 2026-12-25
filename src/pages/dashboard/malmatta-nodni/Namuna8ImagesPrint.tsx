@@ -4,6 +4,7 @@ import { nodniService } from '../../../services';
 import config from '../../../config';
 import { getPublicReportData, isPublicReportMode } from '../../../utils/publicReport';
 import { useReportShareUrl } from '../../../hooks/useReportShareUrl';
+import { sqftToSqm, landBhandvali as kcLandBhandvali, bandkamBhandvali as kcBandkamBhandvali, karFromBhandvali, KAR_BASIS } from '../../../utils/karCalc';
 
 /* नमुना ८ चित्रे (Namuna 8 with image) — exact old `get-namuna-8-images` layout.
    Opened from the Print modal: /namuna-8-images-1?id=<nodni_id>. Same full nodni record + property image. */
@@ -14,6 +15,12 @@ const f = (v: unknown) => {
   if (v === null || v === undefined || v === '') return '';
   const num = Number(v);
   return isNaN(num) ? String(v) : Math.round(num).toString();
+};
+// क्षेत्रफळ (चौ.फु./चौ.मी.) व लांबी/रुंदी: दशांश महत्त्वाचे — 2 अंक ठेवा (600 चौ.फु. = 55.74 चौ.मी., 56 नाही)
+const fa = (v: unknown) => {
+  if (v === null || v === undefined || v === '') return '';
+  const num = Number(v);
+  return isNaN(num) ? String(v) : num.toFixed(2);
 };
 
 const Namuna8ImagesPrint = () => {
@@ -83,10 +90,11 @@ const Namuna8ImagesPrint = () => {
   const qrUrl = useReportShareUrl({ reportType: 'namuna8-images-single', sessionKey: undefined, params: { id: __id }, data: n, enabled: !isPublicReportMode() && !!n.anu_kramank });
 
   // ---- formulas (same as नमुना ८) ----
-  const sqmOf = (it: Row) => Number(it.ekun_shetrafal_choras_foot || 0) * 0.092903;
-  const landBhandvali = (it: Row) => sqmOf(it) * Number(it.jaminiche_varshik_mulya || 0);
+  const sqmOf = (it: Row) => sqftToSqm(it.ekun_shetrafal_choras_foot);
+  const landBhandvali = (it: Row) => kcLandBhandvali(it.ekun_shetrafal_choras_foot, it.jaminiche_varshik_mulya);
+  // भांडवली = चौ.मी. × वार्षिक मूल्य × घसारा × भारांक (utils/karCalc)
   const consBhandvali = (it: Row) =>
-    sqmOf(it) * Number(it.imaratiche_varshik_mulya || 0) * Number(it.bharank || 0);
+    kcBandkamBhandvali(it.ekun_shetrafal_choras_foot, it.imaratiche_varshik_mulya, it.ghasara_dar, it.bharank);
   const manoraKar = (it: Row) =>
     Number(it.ekun_shetrafal_choras_foot || 0) * Number(it.aakarani_dar || 0) * (Number(it.majla) || 1);
 
@@ -185,8 +193,8 @@ const Namuna8ImagesPrint = () => {
       <div className="n8i-wrap overflow-x-auto">
       <div className="n8i-zoom mx-auto relative" style={{ width: `${pageW}px`, zoom }}>
         {qrUrl && (
-          <div style={{ position: 'absolute', top: 16, right: 55 }}>
-            <QRCodeSVG value={qrUrl} size={52} level="M" marginSize={0} />
+          <div style={{ position: 'absolute', top: 16, left: 55 }}>
+            <QRCodeSVG value={qrUrl} size={56} level="M" marginSize={0} />
           </div>
         )}
         <div className="text-center">
@@ -223,7 +231,7 @@ const Namuna8ImagesPrint = () => {
               <td className={td} colSpan={2}>{s(n.pinyacha_panyachi_vyavastha)}</td>
               <td className={td} colSpan={2}>शौचालय</td>
               <td className={td}>{s(n.ghari_souychalaya)}</td>
-              <td className={td} colSpan={2}>मिलकत प्रकार</td>
+              <td className={td} colSpan={2}>मिळकत प्रकार</td>
               <td className={td} colSpan={2}>{s(n.milkat_prakar) || '-'}</td>
             </tr>
             <tr style={{ height: '30px' }}>
@@ -278,12 +286,12 @@ const Namuna8ImagesPrint = () => {
               <td className={td} colSpan={4}>उर्वरितखाली जागा (चौ. मीटर)</td>
             </tr>
             <tr style={{ height: '36px' }}>
-              <td className={td} colSpan={3}>{f(n.lambi)}</td>
-              <td className={td} colSpan={3}>{f(n.rundi)}</td>
-              <td className={td} colSpan={3}>{f(n.shetrafal_choras_foot)}</td>
-              <td className={td} colSpan={3}>{f(n.shetrafal_choras_meter)}</td>
-              <td className={td} colSpan={4}>{f(n.urvarit_khali_jaga_choras_foot)}</td>
-              <td className={td} colSpan={4}>{f(Number(n.urvarit_khali_jaga_choras_foot || 0) * 0.092903)}</td>
+              <td className={td} colSpan={3}>{fa(n.lambi)}</td>
+              <td className={td} colSpan={3}>{fa(n.rundi)}</td>
+              <td className={td} colSpan={3}>{fa(n.shetrafal_choras_foot)}</td>
+              <td className={td} colSpan={3}>{fa(n.shetrafal_choras_meter)}</td>
+              <td className={td} colSpan={4}>{fa(n.urvarit_khali_jaga_choras_foot)}</td>
+              <td className={td} colSpan={4}>{fa(sqftToSqm(n.urvarit_khali_jaga_choras_foot))}</td>
             </tr>
           </tbody>
         </table>
@@ -321,17 +329,17 @@ const Namuna8ImagesPrint = () => {
                 <td className={td} colSpan={2}>एकूण जागा</td>
                 <td className={td} colSpan={2}>&nbsp;</td>
                 <td className={td}>&nbsp;</td>
-                <td className={td} colSpan={2}>{f(it.shetrafal_purv_paschim_foot)}</td>
-                <td className={td} colSpan={2}>{f(it.shetrafal_uttar_dakshin_foot)}</td>
-                <td className={td} colSpan={2}>{f(it.ekun_shetrafal_choras_foot)}</td>
-                <td className={td} colSpan={2}>{f(sqmOf(it))}</td>
+                <td className={td} colSpan={2}>{fa(it.shetrafal_purv_paschim_foot)}</td>
+                <td className={td} colSpan={2}>{fa(it.shetrafal_uttar_dakshin_foot)}</td>
+                <td className={td} colSpan={2}>{fa(it.ekun_shetrafal_choras_foot)}</td>
+                <td className={td} colSpan={2}>{fa(sqmOf(it))}</td>
                 <td className={td}>{f(it.jaminiche_varshik_mulya)}</td>
                 <td className={td}>&nbsp;</td>
                 <td className={td}>&nbsp;</td>
                 <td className={td} colSpan={2}>{f(landBhandvali(it))}</td>
                 <td className={td}>{s(it.aakarani_dar)}</td>
-                <td className={td} colSpan={3}>{f(landBhandvali(it) / 1000)}</td>
-                <td className={td} colSpan={3}>{f(landBhandvali(it) * Number(it.aakarani_dar || 0) / 1000)}</td>
+                <td className={td} colSpan={3}>{f(KAR_BASIS)}</td>
+                <td className={td} colSpan={3}>{f(karFromBhandvali(landBhandvali(it), it.aakarani_dar))}</td>
               </tr>
             ))}
             {/* Construction */}
@@ -342,17 +350,17 @@ const Namuna8ImagesPrint = () => {
                 <td className={td} colSpan={2}>{s(it.vapar_prakar)}</td>
                 <td className={td} colSpan={2}>{s(it.bandkam_majla_name)}</td>
                 <td className={td}>{s(it.vayoman)}</td>
-                <td className={td} colSpan={2}>{f(it.shetrafal_purv_paschim_foot)}</td>
-                <td className={td} colSpan={2}>{f(it.shetrafal_uttar_dakshin_foot)}</td>
-                <td className={td} colSpan={2}>{f(it.ekun_shetrafal_choras_foot)}</td>
-                <td className={td} colSpan={2}>{f(sqmOf(it))}</td>
+                <td className={td} colSpan={2}>{fa(it.shetrafal_purv_paschim_foot)}</td>
+                <td className={td} colSpan={2}>{fa(it.shetrafal_uttar_dakshin_foot)}</td>
+                <td className={td} colSpan={2}>{fa(it.ekun_shetrafal_choras_foot)}</td>
+                <td className={td} colSpan={2}>{fa(sqmOf(it))}</td>
                 <td className={td}>{f(it.imaratiche_varshik_mulya)}</td>
                 <td className={td}>{s(it.ghasara_dar)}</td>
                 <td className={td}>{s(it.bharank)}</td>
                 <td className={td} colSpan={2}>{f(consBhandvali(it))}</td>
                 <td className={td}>{s(it.aakarani_dar)}</td>
-                <td className={td} colSpan={3}>{f(consBhandvali(it) / 1000)}</td>
-                <td className={td} colSpan={3}>{f(consBhandvali(it) * Number(it.aakarani_dar || 0) / 1000)}</td>
+                <td className={td} colSpan={3}>{f(KAR_BASIS)}</td>
+                <td className={td} colSpan={3}>{f(karFromBhandvali(consBhandvali(it), it.aakarani_dar))}</td>
               </tr>
             ))}
             {/* Manora */}
@@ -363,10 +371,10 @@ const Namuna8ImagesPrint = () => {
                 <td className={td} colSpan={2}>{s(it.vapar_prakar)}</td>
                 <td className={td} colSpan={2}>{s(it.manoryache_bhag_name)}</td>
                 <td className={td}>&nbsp;</td>
-                <td className={td} colSpan={2}>{f(it.shetrafal_purv_paschim_foot)}</td>
-                <td className={td} colSpan={2}>{f(it.shetrafal_uttar_dakshin_foot)}</td>
-                <td className={td} colSpan={2}>{f(it.ekun_shetrafal_choras_foot)}</td>
-                <td className={td} colSpan={2}>{f(sqmOf(it))}</td>
+                <td className={td} colSpan={2}>{fa(it.shetrafal_purv_paschim_foot)}</td>
+                <td className={td} colSpan={2}>{fa(it.shetrafal_uttar_dakshin_foot)}</td>
+                <td className={td} colSpan={2}>{fa(it.ekun_shetrafal_choras_foot)}</td>
+                <td className={td} colSpan={2}>{fa(sqmOf(it))}</td>
                 <td className={td}>&nbsp;</td>
                 <td className={td}>&nbsp;</td>
                 <td className={td}>&nbsp;</td>

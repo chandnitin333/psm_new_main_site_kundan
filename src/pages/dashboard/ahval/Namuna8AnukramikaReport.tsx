@@ -123,7 +123,7 @@ const Namuna8AnukramikaReport = () => {
               <th className={th}>वार्ड क्रं.</th>
               <th className={th}>खातेधारकाचे नाव</th>
               <th className={th}>भोगवटदाराचे नाव</th>
-              <th className={th}>मिलकत प्रकार</th>
+              <th className={th}>मिळकत प्रकार</th>
               <th className={th}>पत्ता</th>
               <th className={th}>पान नं.</th>
             </tr>

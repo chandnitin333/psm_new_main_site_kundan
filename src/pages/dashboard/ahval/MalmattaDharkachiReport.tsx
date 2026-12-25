@@ -88,7 +88,7 @@ const RecordBlock = ({ n, loc, cy, qrUrl, blank = false }: { n: Row; loc: { dist
             <td className={td}>{sv(n.pinyacha_panyachi_vyavastha)}</td>
             <td className={td}>शौचालय</td>
             <td className={td}>{sv(n.ghari_souychalaya)}</td>
-            <td className={td}>मिलकत प्रकार</td>
+            <td className={td}>मिळकत प्रकार</td>
             <td className={td}>{sv(n.milkat_prakar)}</td>
           </tr>
 

@@ -47,7 +47,7 @@ const computeVals = (n: Row) => {
   const pdEkun =
     Math.round(ekun('samanya_pani_kar', '5_percent_addition_spk', '5_percent_discount_spk')) +
     Math.round(ekun('vishesh_pani_kar', '5_percent_addition_vpk', '5_percent_discount_vpk'));
-  const name = s(n.milkat_prakar) === 'इमलाकर' ? s(n.bhogavat_darache_nav) : s(n.ghar_malkache_nav);
+  const name = ['इमलाकर', 'इमलाकार'].includes(s(n.milkat_prakar)) ? s(n.bhogavat_darache_nav) : s(n.ghar_malkache_nav);
   return {
     anu: s(n.anu_kramank), malmatta: s(n.malmatta_number), name,
     gMagil, gChalu, gEkun, vMagil, vChalu, vEkun, aMagil, aChalu, aEkun,

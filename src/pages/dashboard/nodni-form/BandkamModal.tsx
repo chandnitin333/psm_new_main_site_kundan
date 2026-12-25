@@ -1,10 +1,23 @@
 import { useState, useEffect, useRef } from 'react';
 import Modal from '../../../components/common/Modal';
+import { sqftToSqm, bandkamBhandvali, bandkamKar } from '../../../utils/karCalc';
 import { Select2, MarathiInput, type Select2Option } from '../../../components/common';
 import type { BandkamData, BandkamModalProps } from '../../../interfaces/dashboard/nodni-form/BandkamModal.types';
 import { authService, commonDdlService } from '../../../services';
 
 const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProps) => {
+  // Tab flow (जुन्या software प्रमाणे): पूर्व-पश्चिम → उत्तर-दक्षिण → एकूण चौ.फूट → वयोमान → जतन करा
+  const udRef = useRef<HTMLInputElement>(null);
+  const ekunRef = useRef<HTMLInputElement>(null);
+  const vayomanRef = useRef<HTMLInputElement>(null);
+  const saveBtnRef = useRef<HTMLButtonElement>(null);
+  const tabTo = (target: React.RefObject<HTMLElement | null>) => (e: React.KeyboardEvent) => {
+    if (e.key === 'Tab' && !e.shiftKey && target.current) {
+      e.preventDefault();
+      target.current.focus();
+    }
+  };
+
   const [formData, setFormData] = useState<BandkamData>({
     malmattechePrakar: '',
     malmattecheVarnan: '',
@@ -287,6 +300,7 @@ const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProp
       footer={
         <>
           <button
+            ref={saveBtnRef}
             type="button"
             onClick={handleSave}
             className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
@@ -367,6 +381,7 @@ const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProp
               name="shetrafalPurvPachimFoot"
               value={formData.shetrafalPurvPachimFoot}
               onChange={handleInputChange}
+              onKeyDown={tabTo(udRef)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               placeholder="Enter Area"
             />
@@ -378,9 +393,11 @@ const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProp
             </label>
             <input
               type="number" min="0" step="any"
+              ref={udRef}
               name="shetrafalUttarDakshinFoot"
               value={formData.shetrafalUttarDakshinFoot}
               onChange={handleInputChange}
+              onKeyDown={tabTo(ekunRef)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               placeholder="Enter Area"
             />
@@ -392,9 +409,11 @@ const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProp
             </label>
             <input
               type="number" min="0" step="any"
+              ref={ekunRef}
               name="ekunShetrafalChorasFoot"
               value={formData.ekunShetrafalChorasFoot}
               onChange={handleInputChange}
+              onKeyDown={tabTo(vayomanRef)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               placeholder="Enter or Auto-calculated"
             />
@@ -439,7 +458,7 @@ const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProp
               type="text"
               value={
                 formData.ekunShetrafalChorasFoot
-                  ? (Number(formData.ekunShetrafalChorasFoot) * 0.092903).toFixed(2)
+                  ? sqftToSqm(formData.ekunShetrafalChorasFoot).toFixed(2)
                   : ''
               }
               readOnly
@@ -454,9 +473,11 @@ const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProp
             </label>
             <input
               type="number" min="0" step="any"
+              ref={vayomanRef}
               name="vayoman"
               value={formData.vayoman}
               onChange={handleInputChange}
+              onKeyDown={tabTo(saveBtnRef)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               placeholder="Enter Age"
             />
@@ -540,7 +561,7 @@ const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProp
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-              इमारतीचे भांडवली मूल्य = क्षेत्रफळ (चौ.मी.) × वार्षिक मूल्य × भारांक
+              इमारतीचे भांडवली मूल्य = क्षेत्रफळ (चौ.मी.) × वार्षिक मूल्य × घसारा × भारांक
             </label>
             <input
               type="text"
@@ -548,12 +569,7 @@ const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProp
                 formData.ekunShetrafalChorasFoot &&
                 formData.imaraticheVarshikMulya &&
                 formData.bharank
-                  ? (
-                      Number(formData.ekunShetrafalChorasFoot) *
-                      0.092903 *
-                      Number(formData.imaraticheVarshikMulya) *
-                      Number(formData.bharank)
-                    ).toFixed(2)
+                  ? bandkamBhandvali(formData.ekunShetrafalChorasFoot, formData.imaraticheVarshikMulya, formData.ghasaraDar, formData.bharank).toFixed(2)
                   : ''
               }
               readOnly
@@ -564,7 +580,7 @@ const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProp
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-              कर आकारणी = भांडवली × (1 − घसारा%/100) × आकारणी दर / 1000
+              कर आकारणी = भांडवली मूल्य × आकारणी दर / 1000
             </label>
             <input
               type="text"
@@ -573,14 +589,7 @@ const BandkamModal = ({ isOpen, onClose, onSave, initialData }: BandkamModalProp
                 formData.imaraticheVarshikMulya &&
                 formData.bharank &&
                 formData.aakraniDar
-                  ? (
-                      (Number(formData.ekunShetrafalChorasFoot) *
-                      0.092903 *
-                      Number(formData.imaraticheVarshikMulya) *
-                      Number(formData.bharank) *
-                      (1 - (Number(formData.ghasaraDar) || 0) / 100) *
-                      Number(formData.aakraniDar)) / 1000
-                    ).toFixed(2)
+                  ? String(bandkamKar(formData.ekunShetrafalChorasFoot, formData.imaraticheVarshikMulya, formData.ghasaraDar, formData.bharank, formData.aakraniDar))
                   : ''
               }
               readOnly

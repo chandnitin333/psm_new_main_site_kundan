@@ -35,7 +35,7 @@ const CFG: Record<string, { title: string; imlaOnly?: boolean; cols: Col[] }> = 
   pani: { title: 'पाणी व्यवस्था यादी', cols: [ANU, MAL, GHAR, BHOG, C('पाण्याची व्यवस्था', 'pinyacha_panyachi_vyavastha', { w: 1.8 }), PAN] },
   shouchalay: { title: 'शौचालय यादी', cols: [ANU, MAL, GHAR, BHOG, C('शौचालय', 'ghari_souychalaya', { w: 1.4 }), PAN] },
   namuna9anu: { title: 'नमुना ९ अनुक्रमणिका', cols: [ANU, MAL, WARD, GHAR, BHOG, PATTA, C('एकूण कर', 'ekun_kar_bharne', { num: true, w: 1.4, nw: true }), PAN] },
-  namuna8anu: { title: 'नमुना ८ अनुक्रमणिका', cols: [ANU, MAL, WARD, GHAR, BHOG, C('मिलकत प्रकार', 'milkat_prakar', { w: 1.6 }), PATTA, PAN] },
+  namuna8anu: { title: 'नमुना ८ अनुक्रमणिका', cols: [ANU, MAL, WARD, GHAR, BHOG, C('मिळकत प्रकार', 'milkat_prakar', { w: 1.6 }), PATTA, PAN] },
 };
 
 const AnukramikaCard = () => {
@@ -53,7 +53,7 @@ const AnukramikaCard = () => {
     document.body.classList.remove('dark');
     document.body.classList.add('hide-gv-floats');
     document.title = `${cfg.title} — नवीन`;
-    const isImla = (n: Row) => { const v = s(n.milkat_prakar).trim().toLowerCase(); return v === 'imlakar' || v === 'इमलाकर'; };
+    const isImla = (n: Row) => { const v = s(n.milkat_prakar).trim().toLowerCase(); return v === 'imlakar' || v === 'इमलाकर' || v === 'इमलाकार'; };
     try {
       const raw = sessionStorage.getItem('dharkachiYadiCardData');
       const meta = JSON.parse(sessionStorage.getItem('dharkachiYadiCardMeta') || '{}');

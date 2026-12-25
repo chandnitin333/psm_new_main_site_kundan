@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { nodniService } from '../../../services';
 import { getPublicReportData, isPublicReportMode } from '../../../utils/publicReport';
 import { useReportShareUrl } from '../../../hooks/useReportShareUrl';
+import { sqftToSqm, landBhandvali as kcLandBhandvali, bandkamBhandvali as kcBandkamBhandvali, karFromBhandvali, KAR_BASIS } from '../../../utils/karCalc';
 
 /* Namuna 8 (नमुना ८) — tax assessment register print view.
    Opened in a new tab from the Print modal: /namuna-8-1?id=<nodni_id>.
@@ -18,6 +19,12 @@ const f = (v: unknown) => {
   if (v === null || v === undefined || v === '') return '';
   const num = Number(v);
   return isNaN(num) ? String(v) : Math.round(num).toString();
+};
+// क्षेत्रफळ (चौ.फु./चौ.मी.) व लांबी/रुंदी: दशांश महत्त्वाचे — 2 अंक ठेवा (600 चौ.फु. = 55.74 चौ.मी., 56 नाही)
+const fa = (v: unknown) => {
+  if (v === null || v === undefined || v === '') return '';
+  const num = Number(v);
+  return isNaN(num) ? String(v) : num.toFixed(2);
 };
 
 const DESC_ROWS_PER_PAGE = 8;
@@ -85,10 +92,11 @@ const Namuna8Print = () => {
   const colW3 = [77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 77, 80, 45, 45];
   const colW1 = [60, 60, 90, 75, 70, 60, 70, 60, 65, 65, 70, 65, 110, 75, 65, 75, 110, 80];
 
-  const sqmOf = (it: Row) => Number(it.ekun_shetrafal_choras_foot || 0) * 0.092903;
-  const landBhandvali = (it: Row) => sqmOf(it) * Number(it.jaminiche_varshik_mulya || 0);
+  const sqmOf = (it: Row) => sqftToSqm(it.ekun_shetrafal_choras_foot);
+  const landBhandvali = (it: Row) => kcLandBhandvali(it.ekun_shetrafal_choras_foot, it.jaminiche_varshik_mulya);
+  // भांडवली = चौ.मी. × वार्षिक मूल्य × घसारा × भारांक (utils/karCalc)
   const consBhandvali = (it: Row) =>
-    sqmOf(it) * Number(it.imaratiche_varshik_mulya || 0) * Number(it.bharank || 0);
+    kcBandkamBhandvali(it.ekun_shetrafal_choras_foot, it.imaratiche_varshik_mulya, it.ghasara_dar, it.bharank);
 
   const otherTax = (n.other_tax_calculation as Row[]) || [];
   const taxAmt = (id: number) => {
@@ -113,17 +121,17 @@ const Namuna8Print = () => {
         <td className={tdc}>एकूण जागा</td>
         <td className={tdc}></td>
         <td className={tdc}></td>
-        <td className={tdc}>{f(it.shetrafal_purv_paschim_foot)}</td>
-        <td className={tdc}>{f(it.shetrafal_uttar_dakshin_foot)}</td>
-        <td className={tdc}>{f(it.ekun_shetrafal_choras_foot)}</td>
-        <td className={tdc}>{f(Number(it.ekun_shetrafal_choras_foot || 0) * 0.092903)}</td>
+        <td className={tdc}>{fa(it.shetrafal_purv_paschim_foot)}</td>
+        <td className={tdc}>{fa(it.shetrafal_uttar_dakshin_foot)}</td>
+        <td className={tdc}>{fa(it.ekun_shetrafal_choras_foot)}</td>
+        <td className={tdc}>{fa(sqmOf(it))}</td>
         <td className={tdc}>{f(it.jaminiche_varshik_mulya)}</td>
         <td className={tdc}></td>
         <td className={tdc}></td>
         <td className={tdc}>{f(landBhandvali(it))}</td>
         <td className={tdc}>{s(it.aakarani_dar)}</td>
-        <td className={tdc}>{f(landBhandvali(it) / 1000)}</td>
-        <td className={tdc} colSpan={2}>{f(landBhandvali(it) * Number(it.aakarani_dar || 0) / 1000)}</td>
+        <td className={tdc}>{f(KAR_BASIS)}</td>
+        <td className={tdc} colSpan={2}>{f(karFromBhandvali(landBhandvali(it), it.aakarani_dar))}</td>
       </tr>
     )),
     ...construction.map((it, i) => (
@@ -133,17 +141,17 @@ const Namuna8Print = () => {
         <td className={tdc}>{s(it.vapar_prakar)}</td>
         <td className={tdc}>{s(it.bandkam_majla_name)}</td>
         <td className={tdc}>{s(it.vayoman)}</td>
-        <td className={tdc}>{f(it.shetrafal_purv_paschim_foot)}</td>
-        <td className={tdc}>{f(it.shetrafal_uttar_dakshin_foot)}</td>
-        <td className={tdc}>{f(it.ekun_shetrafal_choras_foot)}</td>
-        <td className={tdc}>{f(Number(it.ekun_shetrafal_choras_foot || 0) * 0.092903)}</td>
+        <td className={tdc}>{fa(it.shetrafal_purv_paschim_foot)}</td>
+        <td className={tdc}>{fa(it.shetrafal_uttar_dakshin_foot)}</td>
+        <td className={tdc}>{fa(it.ekun_shetrafal_choras_foot)}</td>
+        <td className={tdc}>{fa(sqmOf(it))}</td>
         <td className={tdc}>{f(it.imaratiche_varshik_mulya)}</td>
         <td className={tdc}>{s(it.ghasara_dar)}</td>
         <td className={tdc}>{s(it.bharank)}</td>
         <td className={tdc}>{f(consBhandvali(it))}</td>
         <td className={tdc}>{s(it.aakarani_dar)}</td>
-        <td className={tdc}>{f(consBhandvali(it) / 1000)}</td>
-        <td className={tdc} colSpan={2}>{f(consBhandvali(it) * Number(it.aakarani_dar || 0) / 1000)}</td>
+        <td className={tdc}>{f(KAR_BASIS)}</td>
+        <td className={tdc} colSpan={2}>{f(karFromBhandvali(consBhandvali(it), it.aakarani_dar))}</td>
       </tr>
     )),
     ...manora.map((it, i) => (
@@ -153,10 +161,10 @@ const Namuna8Print = () => {
         <td className={tdc}>{s(it.vapar_prakar)}</td>
         <td className={tdc}>{s(it.manoryache_bhag_name)}</td>
         <td className={tdc}></td>
-        <td className={tdc}>{f(it.shetrafal_purv_paschim_foot)}</td>
-        <td className={tdc}>{f(it.shetrafal_uttar_dakshin_foot)}</td>
-        <td className={tdc}>{f(it.ekun_shetrafal_choras_foot)}</td>
-        <td className={tdc}>{f(Number(it.ekun_shetrafal_choras_foot || 0) * 0.092903)}</td>
+        <td className={tdc}>{fa(it.shetrafal_purv_paschim_foot)}</td>
+        <td className={tdc}>{fa(it.shetrafal_uttar_dakshin_foot)}</td>
+        <td className={tdc}>{fa(it.ekun_shetrafal_choras_foot)}</td>
+        <td className={tdc}>{fa(sqmOf(it))}</td>
         <td className={tdc}></td>
         <td className={tdc}></td>
         <td className={tdc}></td>
@@ -270,8 +278,8 @@ const Namuna8Print = () => {
             return (
               <div className="n8-page mx-auto relative" style={{ width: `${tableW}px` }} key={p}>
                 {qrUrl && (
-                  <div style={{ position: 'absolute', top: 16, right: 55 }}>
-                    <QRCodeSVG value={qrUrl} size={68} level="M" marginSize={0} />
+                  <div style={{ position: 'absolute', top: 16, left: 55 }}>
+                    <QRCodeSVG value={qrUrl} size={60} level="M" marginSize={0} />
                   </div>
                 )}
                 <div className="text-center">
@@ -302,7 +310,7 @@ const Namuna8Print = () => {
                       <td className={td}>सर्वे क्र.</td><td className={tdc}>{s(n.survey_number)}</td>
                       <td className={td}>पाणी व्यवस्ता</td><td className={tdc}>{s(n.pinyacha_panyachi_vyavastha)}</td>
                       <td className={td}>शौचालय</td><td className={tdc}>{s(n.ghari_souychalaya)}</td>
-                      <td className={td}>मिलकत प्रकार</td><td className={tdc}>{s(n.milkat_prakar)}</td>
+                      <td className={td}>मिळकत प्रकार</td><td className={tdc}>{s(n.milkat_prakar)}</td>
                     </tr>
                     <tr>
                       <td className={`${td} font-bold`} colSpan={2}>घरमालकाचे नाव</td>
@@ -340,10 +348,10 @@ const Namuna8Print = () => {
                       <td className={tdc} colSpan={3}>वोटर कार्ड</td>
                     </tr>
                     <tr>
-                      <td className={tdc}>{f(n.lambi)}</td><td className={tdc}>{f(n.rundi)}</td>
-                      <td className={tdc} colSpan={2}>{f(n.shetrafal_choras_foot)}</td>
-                      <td className={tdc} colSpan={2}>{f(n.shetrafal_choras_meter)}</td>
-                      <td className={tdc} colSpan={2}>{f(n.urvarit_khali_jaga_choras_foot)}</td>
+                      <td className={tdc}>{fa(n.lambi)}</td><td className={tdc}>{fa(n.rundi)}</td>
+                      <td className={tdc} colSpan={2}>{fa(n.shetrafal_choras_foot)}</td>
+                      <td className={tdc} colSpan={2}>{fa(n.shetrafal_choras_meter)}</td>
+                      <td className={tdc} colSpan={2}>{fa(n.urvarit_khali_jaga_choras_foot)}</td>
                       <td className={tdc} colSpan={2}>{s(n.mobile_number)}</td>
                       <td className={tdc} colSpan={3}>{s(n.aadahar_card_number)}</td>
                       <td className={tdc} colSpan={3}>{s(n.matdar_card_number)}</td>
