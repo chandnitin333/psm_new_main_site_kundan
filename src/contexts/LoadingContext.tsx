@@ -1,5 +1,9 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import Loader from '../components/common/Loader';
+import PageSkeleton from '../components/common/PageSkeleton';
+import { isInApp } from '../utils/inApp';
+
+const IN_APP = isInApp();
 
 interface LoadingContextType {
   isLoading: boolean;
@@ -85,7 +89,14 @@ export const LoadingProvider = ({ children }: LoadingProviderProps) => {
       }}
     >
       {children}
-      {isLoading && (
+      {/* Android app: a page skeleton instead of a spinner (feels like a native app) */}
+      {isLoading && IN_APP && (
+        <div className="fixed inset-0 z-[9999] overflow-hidden bg-white px-3 dark:bg-gray-900" aria-busy="true">
+          <div className="pt-3 text-xs font-medium text-gray-500 dark:text-gray-400">{loadingText}</div>
+          <PageSkeleton />
+        </div>
+      )}
+      {isLoading && !IN_APP && (
         <div className="fixed inset-0 bg-white/60 dark:bg-black/50 backdrop-blur-sm z-[9999] flex items-center justify-center">
           <Loader type={loaderType} text={loadingText} size="large" color={loaderColor} />
         </div>

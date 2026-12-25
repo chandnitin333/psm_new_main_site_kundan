@@ -155,7 +155,7 @@ const WaterMeterMultiReport = () => {
           .wm-report th, .wm-report td { border: 1px solid #000 !important; font-size: 15px !important; line-height: 1.25 !important; }
         }`}</style>
 
-      <div className="no-print mb-4 flex items-center gap-3">
+      <div className="no-print psm-report-bar">
         <button onClick={() => window.print()} className="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700">🖨️ Print / Save as PDF</button>
         <span className="text-sm text-gray-600">वर्ष {p.year}-{p.year + 1} · {p.ward ? `वॉर्ड ${p.ward}` : 'सर्व वॉर्ड'} · {p.mode === 'both' ? 'रजिस्टर + बिल' : p.mode === 'register' ? 'रजिस्टर' : 'बिल'} · {meters.length} मीटर</span>
       </div>

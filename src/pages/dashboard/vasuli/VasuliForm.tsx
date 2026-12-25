@@ -1653,7 +1653,7 @@ const VasuliForm = () => {
                         type="file" accept="image/*" onChange={handleProofImage('ghar')}
                         className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-primary-600 file:text-white hover:file:bg-primary-700"
                       />
-                      {formData.gharImagePreview && <img loading="lazy" decoding="async" src={formData.gharImagePreview} alt="गृहकर proof" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />}
+                      {formData.gharImagePreview && <img src={formData.gharImagePreview} alt="गृहकर proof" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">पाणी कर स्क्रीनशॉट / पावती</label>
@@ -1661,7 +1661,7 @@ const VasuliForm = () => {
                         type="file" accept="image/*" onChange={handleProofImage('pani')}
                         className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-primary-600 file:text-white hover:file:bg-primary-700"
                       />
-                      {formData.paniImagePreview && <img loading="lazy" decoding="async" src={formData.paniImagePreview} alt="पाणी कर proof" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />}
+                      {formData.paniImagePreview && <img src={formData.paniImagePreview} alt="पाणी कर proof" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />}
                     </div>
                   </div>
                 </div>
@@ -1732,7 +1732,7 @@ const VasuliForm = () => {
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-primary-600 file:text-white hover:file:bg-primary-700"
                     />
                     {formData.paymentImagePreview && (
-                      <img loading="lazy" decoding="async" src={formData.paymentImagePreview} alt="Cheque" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />
+                      <img src={formData.paymentImagePreview} alt="Cheque" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />
                     )}
                   </div>
                 </div>
@@ -1803,7 +1803,7 @@ const VasuliForm = () => {
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-primary-600 file:text-white hover:file:bg-primary-700"
                     />
                     {formData.paymentImagePreview && (
-                      <img loading="lazy" decoding="async" src={formData.paymentImagePreview} alt="DD" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />
+                      <img src={formData.paymentImagePreview} alt="DD" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />
                     )}
                   </div>
                 </div>
@@ -1870,7 +1870,7 @@ const VasuliForm = () => {
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-primary-600 file:text-white hover:file:bg-primary-700"
                     />
                     {formData.paymentImagePreview && (
-                      <img loading="lazy" decoding="async" src={formData.paymentImagePreview} alt="Payment" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />
+                      <img src={formData.paymentImagePreview} alt="Payment" className="mt-2 h-32 rounded-lg border border-gray-300 dark:border-gray-600 object-contain" />
                     )}
                   </div>
                 </div>
@@ -2002,7 +2002,7 @@ const VasuliForm = () => {
             >
               ✕
             </button>
-            <img loading="lazy" decoding="async" src={scannerPreview} alt="QR scanner" className="w-[80vw] max-w-sm h-auto object-contain" />
+            <img src={scannerPreview} alt="QR scanner" className="w-[80vw] max-w-sm h-auto object-contain" />
             <p className="text-center text-sm text-gray-600 mt-2">QR स्कॅन करा</p>
           </div>
         </div>

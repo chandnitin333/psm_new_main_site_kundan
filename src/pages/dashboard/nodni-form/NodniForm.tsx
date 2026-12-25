@@ -232,8 +232,19 @@ const NodniForm = () => {
     }
   };
 
-  // Populate form when edit data is passed via navigation state
+  // Populate form when edit data is passed via navigation state, or by link
+  // (/nodni-form?edit=<id> — the Android app's property list opens edit this way)
   useEffect(() => {
+    const editParam = new URLSearchParams(location.search).get('edit');
+    if (!(location.state as any)?.editData && editParam && /^\d+$/.test(editParam)) {
+      (async () => {
+        try {
+          const res = await nodniService.getById(Number(editParam)) as { success: boolean; data?: Record<string, unknown> };
+          if (res.success && res.data) navigate('/nodni-form', { replace: true, state: { editData: res.data } });
+        } catch { /* ignore — stays a new form */ }
+      })();
+      return;
+    }
     const editData = (location.state as any)?.editData;
     if (editData?.id) {
       setEditingId(editData.id);
@@ -251,7 +262,8 @@ const NodniForm = () => {
         } catch { /* ignore */ }
       })();
     }
-  }, [location.state]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state, location.search]);
 
   const taxFetchedRef = useRef(false);
 
@@ -2496,7 +2508,7 @@ const NodniForm = () => {
                     </button>
                   </div>
                   <div className="border-2 border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
-                    <img loading="lazy" decoding="async" src={nodniImagePreview} alt="Preview" className="w-full h-auto object-contain" />
+                    <img src={nodniImagePreview} alt="Preview" className="w-full h-auto object-contain" />
                   </div>
                 </div>
               )}

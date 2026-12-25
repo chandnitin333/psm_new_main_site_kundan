@@ -217,7 +217,7 @@ const ImageUploadModal = ({ isOpen, onClose, onSave, khatedharkacheNav, existing
               </button>
             </div>
             <div className="border-2 border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
-              <img loading="lazy" decoding="async"
+              <img
                 src={formData.imagePreview}
                 alt="Preview"
                 className="w-full h-auto object-contain"

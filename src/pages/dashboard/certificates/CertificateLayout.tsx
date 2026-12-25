@@ -33,7 +33,9 @@ const CertificateLayout = ({ title, subtitle, children, outwardNo, canPrint = tr
   return (
     <div className="cert-root bg-gray-100 p-4 print:p-0" style={{ colorScheme: 'light' }}>
       <style>{`
-        .cert-sheet { width: 210mm; max-width: 100%; margin: 0 auto; background:#fff; box-shadow: 0 2px 12px rgba(0,0,0,.15); }
+        /* screen: the real A4 width (same look as on a computer); a phone scrolls sideways */
+        .cert-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+        .cert-sheet { width: 210mm; min-width: 210mm; margin: 0 auto; background:#fff; box-shadow: 0 2px 12px rgba(0,0,0,.15); }
         .cert-frame { box-sizing: border-box; margin: 8mm; padding: 9mm 10mm;
                       border: 3px double #111;
                       min-height: 277mm;
@@ -45,7 +47,8 @@ const CertificateLayout = ({ title, subtitle, children, outwardNo, canPrint = tr
           /* transparent backgrounds so pre-printed government coloured/watermarked
              paper shows through — only the black borders + text get printed */
           .cert-root { background: transparent !important; padding:0 !important; }
-          .cert-sheet { width:100% !important; max-width:none !important; box-shadow:none !important; margin:0 !important; background: transparent !important; }
+          .cert-scroll { overflow: visible !important; padding:0 !important; }
+          .cert-sheet { width:100% !important; min-width:0 !important; max-width:none !important; box-shadow:none !important; margin:0 !important; background: transparent !important; }
           /* fill the printable height (A4 297 − 2×8mm page margin ≈ 281mm) so the
              border sits the SAME distance from top and bottom */
           .cert-frame { margin:0 !important; padding: 7mm 8mm !important; min-height: 265mm !important; background: transparent !important; }
@@ -53,7 +56,7 @@ const CertificateLayout = ({ title, subtitle, children, outwardNo, canPrint = tr
       `}</style>
 
       {canPrint && (
-        <div className="no-print mb-4 flex items-center gap-3">
+        <div className="no-print psm-report-bar">
           <button
             onClick={() => window.print()}
             className="rounded-md bg-green-600 px-4 py-2 font-medium text-white shadow-sm transition-colors hover:bg-green-700"
@@ -63,6 +66,7 @@ const CertificateLayout = ({ title, subtitle, children, outwardNo, canPrint = tr
         </div>
       )}
 
+      <div className="cert-scroll">
       <div className="cert-sheet text-black">
         <div className="cert-frame flex flex-col">
           {/* Letterhead */}
@@ -122,6 +126,7 @@ const CertificateLayout = ({ title, subtitle, children, outwardNo, canPrint = tr
           </div>
         </div>
       </div>
+    </div>
     </div>
   );
 };
