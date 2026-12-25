@@ -3,6 +3,7 @@ import { Lock, Fingerprint, ShieldCheck, Info } from 'lucide-react';
 import { useToast } from '../../hooks/useToast';
 import { appLockService, type LockSettings } from '../../services';
 import { biometricAvailable, registerBiometric, clearStoredCredential } from '../../utils/biometric';
+import { isInApp } from '../../utils/inApp';
 
 const notifyChanged = () => window.dispatchEvent(new Event('applock-changed'));
 
@@ -168,8 +169,13 @@ const AppLockSettings = () => {
             <ShieldCheck className="h-4 w-4" /> PIN बदला
           </button>
 
-          {/* biometric */}
-          {bioAvail && (
+          {/* biometric — in the Android app it is native (मुख्य मेनू → अ‍ॅप लॉक) */}
+          {isInApp() && (
+            <p className="mt-4 flex items-center gap-2 border-t border-gray-100 pt-4 text-sm text-gray-600 dark:border-gray-700 dark:text-gray-300">
+              <Fingerprint className="h-5 w-5 text-primary-600" /> फिंगरप्रिंट / फेस अनलॉक: अ‍ॅपच्या मुख्य मेनू → अ‍ॅप लॉक मध्ये सुरू करा.
+            </p>
+          )}
+          {bioAvail && !isInApp() && (
             <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4 dark:border-gray-700">
               <span className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
                 <Fingerprint className="h-5 w-5 text-primary-600" /> फिंगरप्रिंट / फेस अनलॉक

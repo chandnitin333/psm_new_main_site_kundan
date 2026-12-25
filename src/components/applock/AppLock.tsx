@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { Lock, Delete, Fingerprint } from 'lucide-react';
 import { appLockService, authService, type LockSettings } from '../../services';
 import { biometricUnlock, getStoredCredentialId } from '../../utils/biometric';
+import { isInApp } from '../../utils/inApp';
 
 const LOCAL_HASH_KEY = 'psm_applock_h';
 // Persisted lock flag — survives page refresh/reopen so the lock screen stays up
@@ -233,4 +234,7 @@ const AppLock = () => {
   );
 };
 
-export default AppLock;
+// Inside the Android app the lock is native (PIN + fingerprint / face) → no second lock here.
+const AppLockGate = () => (isInApp() ? null : <AppLock />);
+
+export default AppLockGate;
