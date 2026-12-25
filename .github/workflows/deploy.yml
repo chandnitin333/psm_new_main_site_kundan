@@ -42,7 +42,11 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
+            # Stop on the first error so a failed pull shows as a FAILED run (was silently 'success').
+            set -e
             cd /opt/psm-main
-            docker compose pull
+            # PSM images are pulled with their own ghcr.io login in /opt/psm-docker
+            # (root's default docker login belongs to another project and is left untouched).
+            DOCKER_CONFIG=/opt/psm-docker docker compose pull
             docker compose up -d
             docker image prune -f
